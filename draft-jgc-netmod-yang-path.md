@@ -114,9 +114,9 @@ NETCONF {{RFC6241}} or RESTCONF {{RFC8040}}.
 
 ## Out of Scope {#out-of-scope}
 
-Ypath identifies nodes in a YANG schema or instance tree.  Predicates in filter
-paths apply only to list key values.  The following are out of scope for this
-document:
+Ypath identifies a node or a set of nodes in a YANG schema or instance tree.  
+Predicates in selection paths apply only to list key values.  
+The following are out of scope for this document:
 
 * selection or matching based on the value of any node other than a list key
   (for example, matching a `description` or `mtu` leaf value);
@@ -124,16 +124,17 @@ document:
 * content-based queries across the datastore (for example, "all interfaces
   where `enabled` is `true`"); and
 * any form of value predicate attached to a non-key node in the path.
+* Ypath as an extensive query language
 
 Such selection belongs in query languages (for example, XPath or JSONPath) or in
 protocol-specific filter mechanisms, not in ypath.  A ypath MAY identify a
 leaf node (for example, `/.../description`), but MUST NOT specify a condition on
 that leaf's value.
 
-**TODO**: Whilst this section is the initial position, there are use-cases such as a
-short-form subtree-filter representation for NETCONF that may be useful to include,
-for example, all interfaces in a YANG list where the `enabled` child field is
-set to `True`.
+Whilst Ypath is not a query language and does not provide the expression evaluation,
+node set operations, or document traversal capabilities of XPath or JSONPath, there
+are use-cases that may require these functions in future.  Ypath is extensible
+and therefore can accomodate these function if required in the future.
 
 ## Relationship to Other Path Formats {#relationship-to-other-path-formats}
 
@@ -153,14 +154,11 @@ paths are:
 node (see {{module-qualified-names}}), although they MAY be provided is desired;
 - numeric and boolean list key values MAY appear without quotes (see
 {{lists-in-instance-data}}); and
-- filter paths MAY use the wildcard `*` in key values (see {{wildcards}});
-- filter paths MAY use regular expressions in key values (see
+- selection paths MAY use the wildcard `*` in key values (see {{wildcards}});
+- selection paths MAY use regular expressions in key values (see
   {{regular-expressions}}); and
-- filter paths MAY use key value sets to match multiple explicit key values
+- selection paths MAY use key value sets to match multiple explicit key values
   (see {{key-value-sets}}).
-
-Ypath is not a query language.  It does not provide the expression evaluation,
-node set operations, or document traversal capabilities of XPath or JSONPath.
 
 ## Document Structure
 
@@ -192,8 +190,8 @@ instance path:
   and their values appear in square brackets (for example,
   `[name="eth0"]`).
 
-filter path:
-: A ypath used to select a set of instance data nodes.  Filter paths use
+selection path:
+: A ypath used to select a set of instance data nodes.  Selection paths use
   wildcards, regular expressions, or key value sets in one or more list key
   values only.  Predicates on non-key node values are out of scope (see
   {{out-of-scope}}).
@@ -214,15 +212,18 @@ defined in {{RFC7950}}.
 This section defines the ypath format.  The normative grammar is given in
 {{formal-syntax}}.
 
-The ypath format applies to YANG schema information, YANG instance data, and
-filter expressions.  Predicates in filter paths are limited to list key values;
+The ypath format applies to YANG schema information, YANG instance data, 
+filter expressions and the selection of specific elements of instance data.
+Predicates in selection paths are limited to list key values;
 selection based on any other node value is out of scope (see {{out-of-scope}}).
 
 ## Root of the YANG Path
 
-A ypath is always expressed from the root of the YANG data tree.  A
-specification that splits a path into a prefix and a sub-path MUST evaluate
-both parts together from the root.
+A ypath is always expressed from the root of the YANG data tree.  A specific
+application of a ypath MAY choose to split the ypath into a prefix and a sub-path.  
+In that case, the prefix MAY be specified or inferred, depending on the
+application, but the prefix and the sub-path MUST be considered together when
+evaluating the path, from the root.
 
 Approach 1:
 
@@ -576,48 +577,42 @@ these being the only supported options, for example,**
 
 ## Wildcards {#wildcards}
 
-Filter paths MAY use a wildcard, a regular expression (see
+Selection paths MAY use a wildcard, a regular expression (see
 {{regular-expressions}}), or a key value set (see {{key-value-sets}}) in list
-key predicates.  These forms apply only to filter paths; they are not used in
+key predicates.  These forms apply only to selection paths; they are not used in
 schema paths.
 
-For string-typed keys, the wildcard MUST appear inside double quotes:
+A wildcard MUST be written as `*` without quotes, for string-typed, numeric, and
+boolean keys alike:
+
+```
+/ietf-interfaces:interfaces[name=*]
+/example:items/item[index=*]
+```
+
+A double-quoted `"*"` is not a wildcard.  It is a string key value that contains
+an asterisk character, and it matches only list entries whose key value is that
+string:
 
 ```
 /ietf-interfaces:interfaces[name="*"]
 ```
 
-For numeric or boolean keys, the unquoted form MAY be used:
+In a multi-key list, different keys of the same list entry MAY use different
+options: a literal value, a wildcard, a regular expression (see
+{{regular-expressions}}), or a key value set (see {{key-value-sets}}).  Only one
+option MAY be chosen for each key.  For example:
 
 ```
-/example:items/item[index=*]
-```
-
-**TODO: Need to rethink whether `*` alone is sufficient or whether it needs to
-be inside double-quotes for string types, or whether it would be better inside
-single quotes in case `*` is a string value that might be confused with
-a wildcard**
-
-If any key in a multi-key list uses a wildcard, all keys in that list entry
-MUST use wildcards.  Mixing wildcards and specific values for different keys of
-the same list entry is not permitted.  For example:
-
-Valid:
-
-```
-/module:list[key1="*"][key2="*"]
-```
-
-Not valid:
-
-```
-/module:list[key1="foo"][key2="*"]
+/module:list[key1=*][key2=*]
+/module:list[key1="foo"][key2=*]
+/module:list[key1=r'^a.*'][key2={"x", "y"}]
 ```
 
 ## Regular Expressions {#regular-expressions}
 
-Filter paths MAY use a regular expression as a list key value to match multiple
-list entries.  Regular expressions apply only to list key predicates in filter
+Selection paths MAY use a regular expression as a list key value to match multiple
+list entries.  Regular expressions apply only to list key predicates in selection
 paths.  They MUST NOT be used in schema paths or in instance paths that identify
 a single known node.
 
@@ -655,9 +650,9 @@ handling**
 
 ### Multi-Key Lists
 
-Unlike wildcards, regular expressions MAY be combined with literal key values
-or other regular expressions in different key predicates of the same list entry.
-For example:
+Regular expressions MAY be combined with literal key values, wildcards, key
+value sets, or other regular expressions in different key predicates of the same
+list entry.  For example:
 
 ```
 /module:routes/route[ip-prefix=r'^192\.0\.2\.'][route-type="unicast"]
@@ -671,10 +666,13 @@ example, `[.="value"]`).
 
 ## Key Value Sets {#key-value-sets}
 
-Filter paths MAY use a key value set to match a list entry when the key value
+Selection paths MAY use a key value set to match a list entry when the key value
 equals any one of a given set of explicit values.  Key value sets apply only to
-list key predicates in filter paths.  They MUST NOT be used in schema paths or
+list key predicates in selection paths.  They MUST NOT be used in schema paths or
 in instance paths that identify a single known node.
+
+A key value set MUST NOT be used in conjunction with a regular expression (see
+{{regular-expressions}}) for the same key.
 
 A key value set uses curly braces enclosing a comma-separated list of key
 values.  For example, to select the `description` leaf on interfaces named
@@ -753,12 +751,12 @@ use `quoted-string`.
 {::include formal-syntax.abnf}
 ~~~~
 
-A `filter-predicate` is syntactically identical to an `instance-predicate`.
+A `selection-predicate` is syntactically identical to an `instance-predicate`.
 Filter-specific `key-value` forms (wildcards, regular expressions, and key
 value sets) are defined in {{wildcards}}, {{regular-expressions}}, and
-{{key-value-sets}}.  Literal key values remain valid in filter paths unless a
-rule in those sections forbids them (for example, wildcard mixing in
-{{wildcards}}).  A `leaf-list-predicate` uses `leaf-list-key-value`, which
+{{key-value-sets}}.  Literal key values remain valid in selection paths unless a
+rule in those sections forbids them (for example, combining a key value set
+with a regular expression for the same key in {{key-value-sets}}).  A `leaf-list-predicate` uses `leaf-list-key-value`, which
 permits only `quoted-string` or `unquoted-value`; filter extensions MUST NOT
 be used in leaf-list predicates.
 
@@ -779,7 +777,7 @@ defines a default module for the context; and
 - use schema predicates for schema paths and value predicates for instance
 paths.
 
-A producer generating filter paths MUST use `*` only as specified in
+A producer generating selection paths MUST use `*` only as specified in
 {{wildcards}}, regular expressions only as specified in
 {{regular-expressions}}, and key value sets only as specified in
 {{key-value-sets}}.
@@ -792,7 +790,7 @@ A ypath consumer (for example, a management API or path parser) MUST:
 - resolve module inheritance from left to right along the path; and
 - apply module name changes at augment boundaries.
 
-A consumer that does not support filter paths MUST reject paths containing the
+A consumer that does not support selection paths MUST reject paths containing the
 wildcard `*`, a `regex-value`, or a `key-value-set` in key predicates.
 
 ## Path Enumeration
@@ -810,18 +808,18 @@ This section provides non-normative examples of ypath usage.
 NETCONF subtree filters {{RFC6241}} select data by structure rather than by a
 single path string.  A ypath can nonetheless identify the subtree root that a
 filter targets.  For example, to retrieve all interfaces, a client might use
-the filter path:
+the selection path:
 
 ```
-/ietf-interfaces:interfaces[name="*"]
+/ietf-interfaces:interfaces[name=*]
 ```
 
 The enclosing specification or implementation maps this ypath to the
 appropriate NETCONF filter payload.
 
-## Filter Paths with Regular Expressions
+## Selection Paths with Regular Expressions
 
-A filter path can use a regular expression in a key predicate to match a
+A selection path can use a regular expression in a key predicate to match a
 subset of list entries.  For example, to retrieve the `description` leaf for
 all interfaces whose name starts with `a` or `A`:
 
@@ -832,9 +830,9 @@ all interfaces whose name starts with `a` or `A`:
 An implementation evaluates the regular expression against each candidate list
 key value and includes matching entries in the result set.
 
-## Filter Paths with Key Value Sets
+## Selection Paths with Key Value Sets
 
-A filter path can use a key value set to match multiple list entries with
+A selection path can use a key value set to match multiple list entries with
 explicit key values.  For example, to retrieve the `description` leaf for
 interfaces `ethernet1` and `ethernet3`:
 
@@ -890,7 +888,7 @@ node).
 
 ## Wildcards and Pattern Matching
 
-Filter paths that use wildcards, regular expressions, or key value sets in key
+Selection paths that use wildcards, regular expressions, or key value sets in key
 predicates can match large sets of instance data.  An implementation that
 expands such a path into concrete instance paths or data retrieval operations
 MUST consider the cost of expansion and SHOULD enforce limits on the number of
@@ -901,7 +899,7 @@ Regular expression evaluation can be subject to excessive resource consumption
 (including regular expression denial of service) if arbitrary patterns are
 accepted from untrusted input.  Implementations SHOULD enforce limits on
 evaluation time and SHOULD reject patterns that are not valid POSIX ERE
-expressions.  Specifications that expose regular expression filter paths to
+expressions.  Specifications that expose regular expression selection paths to
 untrusted clients SHOULD document these limits.
 
 ## Information Disclosure
@@ -937,13 +935,41 @@ registration.
 
 --- back
 
+# Relation to existing IETF activities
+
+This appendix describes related IETF work in progress.  The status of each
+document is as of the time of writing.
+
+## YANG Packages
+
+[draft-ietf-netmod-yang-packages](https://datatracker.ietf.org/doc/draft-ietf-netmod-yang-packages/)
+defines YANG packages, which are versioned organizational structures used to
+manage the schema and conformance of a set of YANG modules as a cohesive unit.
+YANG packages need to identify a subtree of nodes, potentially with some level
+of filtering.  ypath is intended to provide that identification.
+
+## YANG Push Version 2
+
+[draft-ietf-netconf-yang-push-2](https://datatracker.ietf.org/doc/draft-ietf-netconf-yang-push-2/)
+defines YANG Datastore Telemetry (YANG Push version 2), a lightweight alternative
+to Subscribed Notifications and YANG Push that is optimized for the efficient
+observability of operational data.  YANG Push version 2 also needs to identify a
+subtree of nodes, potentially with some level of filtering.  ypath is intended to
+provide that identification.
+
+## YANG Next
+
+[draft-ietf-netmod-yang-next-agreement](https://datatracker.ietf.org/doc/draft-ietf-netmod-yang-next-agreement/)
+aims to agree on the scope and shape of the next version of YANG.  The outcome
+may affect ypath, in particular how path expressions in `must` and `when`
+statements are handled.  This document does not decide that question.
+
 {:numbered="false"}
 
 # Acknowledgments
 
-The author would like to thank the Network Modeling (NETMOD) working
-group for its discussion of YANG path formats and Robert Wilton for their
-early review.
+The author would like to thank the Kent Watsen and Robert Wilton for their
+early reviews.
 
 
 

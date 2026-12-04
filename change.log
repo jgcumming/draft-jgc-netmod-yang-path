@@ -1,0 +1,48 @@
+Change log
+==========
+
+Covers changes to the IETF draft only (draft-jgc-netmod-yang-path.md and formal-syntax.abnf). Newest entries first.
+
+2026-12-04 14:42 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Section 3.14 (Wildcards): removed the rule that if any key in a multi-key list uses a wildcard, all keys MUST use wildcards. Different keys of the same list entry MAY now use different options (literal value, wildcard, regular expression, or key value set), with only one option chosen per key. Replaced the valid/not-valid examples to match: valid examples now mix wildcards, literals, a regular expression and a key value set; the not-valid example gives two options for the same key.
+- Section 3.15.3 (Regular Expressions, Multi-Key Lists): removed "Unlike wildcards" and added wildcards and key value sets to the options a regular expression may be combined with.
+- Section 4 (Formal Syntax) prose: replaced the "wildcard mixing" example of a forbidden literal value with "combining a key value set with a regular expression for the same key".
+
+2026-12-04 14:15 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Added a new appendix, "Relation to existing IETF activities", in the back matter before Acknowledgments. It has three subsections: YANG Packages (draft-ietf-netmod-yang-packages), YANG Push version 2 (draft-ietf-netconf-yang-push-2), and YANG Next (draft-ietf-netmod-yang-next-agreement). Each gives a short description from the draft abstract and the relationship to ypath.
+
+2026-12-04 14:11 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Section 3.15 (Regular Expressions): changed the one remaining "filter paths" (split across a line break) to "selection paths", which the earlier rename had missed.
+
+2026-12-04 14:09 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Moved the paragraph "Ypath is not a query language..." out of the end of the Relationship to Other Path Formats section into a new section, "Not a Query Language", placed directly after "Out of Scope" near the start of the document. The text is unchanged.
+
+2026-12-04 14:05 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Section 3.14 (Wildcards): a wildcard MUST be written as `*` without quotes, for string, numeric, and boolean keys. A double-quoted `"*"` is a literal string key value containing an asterisk, not a wildcard. Replaced the rule requiring quotes for string keys and resolved the TODO asking whether `*` needed quotes.
+- Section 3.14 (Wildcards), multi-key examples: changed `[key1="*"][key2="*"]` to `[key1=*][key2=*]` and `[key2="*"]` to `[key2=*]`.
+- Section 6.1 (Referencing YANG Paths in NETCONF Filters): changed the example from `[name="*"]` to `[name=*]`.
+
+2026-12-04 14:02 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md, formal-syntax.abnf
+- Renamed the grammar rule "filter-predicate" to "selection-predicate" in the ABNF (rule definition and its use in the predicate alternatives) and in the prose in Section 4 ("A `selection-predicate` is syntactically identical to an `instance-predicate`"). The "filter-specific" comment wording was not changed.
+
+2026-12-04 14:01 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Section 3.16 (Key Value Sets), introduction: moved the new key value set / regular expression rule into its own paragraph. Restored the sentence "They MUST NOT be used in schema paths or in instance paths that identify a single known node." that the 13:59 edit had dropped from the introduction.
+
+2026-12-04 13:59 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Section 3.16 (Key Value Sets), introduction: added that a key value set MUST NOT be used in conjunction with a regular expression for the same key, with a cross-reference to the Regular Expressions section.
+
+2026-12-04 13:56 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Section 3.1 (Root of the YANG Path): replaced the sentence about a specification that splits a path into a prefix and a sub-path with text saying a specific use of a ypath MAY split the ypath into a prefix and a sub-path. The prefix MAY be specified or inferred, depending on the application, but the prefix and sub-path MUST be considered together when evaluating the path, from the root.
+
+2026-12-04 13:47 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md, formal-syntax.abnf
+- Renamed the term "filter path" to "selection path" (21 occurrences in the draft, including the "filter path" definition, two section headings, and one ABNF comment). Grammar rule names "filter-predicate" and "filter-specific" are unchanged.

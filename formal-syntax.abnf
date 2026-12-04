@@ -6,17 +6,17 @@ path-step = node-identifier *predicate
 
 predicate = schema-predicate
           / instance-predicate
-          / filter-predicate
+          / selection-predicate
           / leaf-list-predicate
 
 schema-predicate = "[" *WSP key-name *WSP "]"
 
 instance-predicate = "[" *WSP key-predicate-expr *WSP "]"
 
-filter-predicate = instance-predicate
+selection-predicate = instance-predicate
                  ; syntactically identical; filter-specific
                  ; key-value restrictions apply only in
-                 ; filter paths (see prose)
+                 ; selection paths (see prose)
 
 key-name = node-identifier
 
