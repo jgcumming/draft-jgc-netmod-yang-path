@@ -3,6 +3,10 @@ Change log
 
 Covers changes to the IETF draft only (draft-jgc-netmod-yang-path.md and formal-syntax.abnf). Newest entries first.
 
+2026-12-04 16:00 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Front matter: added Robert Wilton as a second author (Cisco Systems, rwilton@cisco.com). The address is taken from the From header of his 21 Oct 2026 reply in email-reviews/ypath-early-review-thread.md; the affiliation is inferred from that domain and should be confirmed.
+
 2026-12-04 15:24 (UTC-5)
 - Files: draft-jgc-netmod-yang-path.md
 - Lists in Instance Data: replaced the only OpenConfig example, /openconfig-interfaces:interfaces/interface[name="1/1/1"]/subinterfaces/subinterface[index=0], with an IETF YANG example, /ietf-interfaces:interfaces/interface[name="1/1/1"]/ietf-ip:ipv4/ietf-vrrp:vrrp/vrrp-instance[vrid=1]. It still shows a quoted string key followed by an unquoted integer key (vrid is uint8 in RFC 8347). The module name changes at ipv4 (ietf-ip) and vrrp (ietf-vrrp), as described in Augmentations.
