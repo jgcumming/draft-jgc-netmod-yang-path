@@ -3,6 +3,24 @@ Change log
 
 Covers changes to the IETF draft only (draft-jgc-netmod-yang-path.md and formal-syntax.abnf). Newest entries first.
 
+2026-12-04 15:24 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Lists in Instance Data: replaced the only OpenConfig example, /openconfig-interfaces:interfaces/interface[name="1/1/1"]/subinterfaces/subinterface[index=0], with an IETF YANG example, /ietf-interfaces:interfaces/interface[name="1/1/1"]/ietf-ip:ipv4/ietf-vrrp:vrrp/vrrp-instance[vrid=1]. It still shows a quoted string key followed by an unquoted integer key (vrid is uint8 in RFC 8347). The module name changes at ipv4 (ietf-ip) and vrrp (ietf-vrrp), as described in Augmentations.
+
+2026-12-04 15:19 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Document Structure: converted the paragraph describing the sections into an unordered list, one item per section. Wording is unchanged.
+
+2026-12-04 15:17 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md, formal-syntax.abnf
+- Lists in Instance Data: replaced "numeric or boolean ... MAY appear without quotes, provided that the unquoted form is unambiguous" with: integer and boolean key values MAY be unquoted (RFC 7950 Sections 9.2.1 and 9.5.1); decimal64 key values MUST NOT be quoted (Section 9.3.1). Removed the undefined "unambiguous" condition.
+- Lists in Instance Data: added an equality rule. Key values of the same type are equal when they denote the same YANG value regardless of lexical form (for example, decimal64 1.5, 1.50 and +1.5), and string key values are equal only when identical. Added the example /example:items/item[price=1.5] and noted that [price="1.5"] is not valid.
+- Formal syntax (formal-syntax.abnf): numeric-value now accepts an optional "+" sign as well as "-" (RFC 7950 Sections 9.2.1 and 9.3.1).
+- Introduction (Section 1.x list of principal differences for instance paths): integer and boolean key values MAY be unquoted; decimal64 key values MUST NOT be quoted.
+- Key Value Sets: replaced the comparison based on string representation with a reference to the equality rule in Lists in Instance Data.
+- Regular Expressions: for numeric and boolean key values, the pattern is matched against the canonical form (RFC 7950 Section 9.2.2 for integers, 9.3.2 for decimal64, lowercase true/false for booleans) instead of the encoding string.
+- Unquoted values (ABNF prose): "numeric or boolean" changed to "integer, decimal64, or boolean".
+
 2026-12-04 15:20 (UTC-5)
 - Files: draft-jgc-netmod-yang-path.md
 - Section 3.8 (Choices): replaced the abstract nested shorthand choice example (choices `a` and `b`, leaf `l`) with one based on the `server`/`protocol` model. The `protocol` choice now contains a `stream` choice (explicit cases `tcp` and `tls`) and a `udp` container. Added instance paths (/example:server/tcp/port, /example:server/tls/port, /example:server/udp/port) and schema paths (/example:server/protocol/stream/stream/tcp/tcp/port, .../stream/stream/tls/tls/port, /example:server/protocol/udp/udp/port) with a one-sentence explanation of the segments. Changed "in the model above" to "in the `server` container above" in the augment example.

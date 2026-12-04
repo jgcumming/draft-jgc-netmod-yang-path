@@ -152,8 +152,9 @@ paths are:
 
 - module names are inherited along the path rather than repeated on every
 node (see {{module-qualified-names}}), although they MAY be provided is desired;
-- numeric and boolean list key values MAY appear without quotes (see
-{{lists-in-instance-data}}); and
+- integer and boolean list key values MAY appear without quotes, and
+  `decimal64` list key values MUST NOT be quoted (see
+  {{lists-in-instance-data}}); and
 - selection paths MAY use the wildcard `*` in key values (see {{wildcards}});
 - selection paths MAY use regular expressions in key values (see
   {{regular-expressions}}); and
@@ -162,12 +163,14 @@ node (see {{module-qualified-names}}), although they MAY be provided is desired;
 
 ## Document Structure
 
-{{conventions}} describes terms used in this document.  {{out-of-scope}}
-states what ypath does not cover.  {{format-definition}} defines the ypath
-format.  {{formal-syntax}} provides an ABNF grammar.
-{{conformance}} defines conformance requirements.  {{examples}} gives worked
-examples.  {{security-considerations}} discusses security implications.
-{{iana-considerations}} specifies IANA actions.
+* {{conventions}} describes terms used in this document.
+* {{out-of-scope}} states what ypath does not cover.
+* {{format-definition}} defines the ypath format.
+* {{formal-syntax}} provides an ABNF grammar.
+* {{conformance}} defines conformance requirements.
+* {{examples}} gives worked examples.
+* {{security-considerations}} discusses security implications.
+* {{iana-considerations}} specifies IANA actions.
 
 # Conventions and Definitions {#conventions}
 
@@ -566,13 +569,22 @@ For multi-key lists, each key appears in a separate bracket pair:
 /module:node1/node2/list[key1="value1"][key2="value2"]
 ```
 
-Key values that are strings MUST be enclosed in double quotes.  Key values
-that are numeric or boolean MAY appear without quotes, provided that the
-unquoted form is unambiguous.  For example:
+Key values that are strings MUST be enclosed in double quotes.  Key values of
+integer or boolean type MAY appear without quotes, using the lexical representation
+defined in {{RFC7950}} Sections 9.2.1 and 9.5.1.  Key values of `decimal64` type
+MUST NOT be quoted, and use the lexical representation defined in {{RFC7950}}
+Section 9.3.1.  For example:
 
 ```
-/openconfig-interfaces:interfaces/interface[name="1/1/1"]/subinterfaces/subinterface[index=0]
+/ietf-interfaces:interfaces/interface[name="1/1/1"]/ietf-ip:ipv4/ietf-vrrp:vrrp/vrrp-instance[vrid=1]
 ```
+
+Two key values of the same type are equal when they denote the same YANG value,
+regardless of lexical form.  For example, the `decimal64` key values `1.5`,
+`1.50`, and `+1.5` are equal, so `/example:items/item[price=1.5]` and
+`/example:items/item[price=1.50]` select the same list entry.  String key values
+are equal only when they are identical character for character.  The form
+`[price="1.5"]` is not valid because `decimal64` key values MUST NOT be quoted.
 
 ### Keyless lists
 
@@ -726,7 +738,10 @@ the `description` leaf on all interfaces whose name begins with `a` or `A`:
 The `r` prefix distinguishes a regular expression from a literal string value.
 The pattern is matched against the string representation of the list key value
 in the data encoding used by the implementation (for example, the JSON
-encoding defined in {{RFC7951}}).
+encoding defined in {{RFC7951}}).  For numeric and boolean key values, the pattern
+is instead matched against the canonical form of the value: Section 9.2.2 of
+{{RFC7950}} for integers, Section 9.3.2 for `decimal64`, and the lowercase `true`
+or `false` for booleans.
 
 Regular expression key values MUST use the `r'...'` form.  Double-quoted
 strings MUST NOT be used to encode regular expressions.
@@ -782,8 +797,7 @@ values.  For example, to select the `description` leaf on interfaces named
 ```
 
 An implementation matches the list entry if the key value is equal to any
-member of the set.  The comparison uses the same string representation of key
-values as instance paths (see {{lists-in-instance-data}}).
+member of the set.  Equality is determined as described in {{lists-in-instance-data}}.
 
 ### Set Member Values
 
@@ -842,8 +856,8 @@ The grammar below uses ABNF as defined in {{RFC7950}}, Section 14.  The rules
 `DIGIT` are used as defined there.  Path segments and key names in
 predicates use `node-identifier`, as in the `instance-identifier` type in
 {{RFC7950}}, and MAY include a module prefix (for example,
-`/prefix:node` or `[prefix:key="value"]`).  An `unquoted-value` is a numeric
-or boolean key value (see {{lists-in-instance-data}}); all other key values
+`/prefix:node` or `[prefix:key="value"]`).  An `unquoted-value` is an integer,
+`decimal64`, or boolean key value (see {{lists-in-instance-data}}); all other key values
 use `quoted-string`.
 
 ~~~~ abnf

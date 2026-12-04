@@ -37,7 +37,7 @@ set-member = quoted-string / unquoted-value
 
 boolean-value = %s"true" / %s"false"
 
-numeric-value = ["-"] 1*DIGIT [ "." 1*DIGIT ]
+numeric-value = ["+" / "-"] 1*DIGIT [ "." 1*DIGIT ]
 
 unquoted-value = boolean-value / numeric-value
 
