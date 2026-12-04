@@ -243,8 +243,9 @@ Table of Contents
       every node (see Section 3.2), although they MAY be provided is
       desired;
 
-   *  numeric and boolean list key values MAY appear without quotes (see
-      Section 3.10.2); and
+   *  integer and boolean list key values MAY appear without quotes, and
+      decimal64 list key values MUST NOT be quoted (see Section 3.10.2);
+      and
 
    *  selection paths MAY use the wildcard * in key values (see
       Section 3.14);
@@ -257,11 +258,21 @@ Table of Contents
 
 1.4.  Document Structure
 
-   Section 2 describes terms used in this document.  Section 1.2 states
-   what ypath does not cover.  Section 3 defines the ypath format.
-   Section 4 provides an ABNF grammar.  Section 5 defines conformance
-   requirements.  Section 6 gives worked examples.  Section 7 discusses
-   security implications.  Section 8 specifies IANA actions.
+   *  Section 2 describes terms used in this document.
+
+   *  Section 1.2 states what ypath does not cover.
+
+   *  Section 3 defines the ypath format.
+
+   *  Section 4 provides an ABNF grammar.
+
+   *  Section 5 defines conformance requirements.
+
+   *  Section 6 gives worked examples.
+
+   *  Section 7 discusses security implications.
+
+   *  Section 8 specifies IANA actions.
 
 2.  Conventions and Definitions
 
@@ -576,12 +587,22 @@ Table of Contents
    /module:node1/node2/list[key1="value1"][key2="value2"]
 
    Key values that are strings MUST be enclosed in double quotes.  Key
-   values that are numeric or boolean MAY appear without quotes,
-   provided that the unquoted form is unambiguous.  For example:
+   values of integer or boolean type MAY appear without quotes, using
+   the lexical representation defined in [RFC7950] Sections 9.2.1 and
+   9.5.1.  Key values of decimal64 type MUST NOT be quoted, and use the
+   lexical representation defined in [RFC7950] Section 9.3.1.  For
+   example:
 
-   /openconfig-
-   interfaces:interfaces/interface[name="1/1/1"]/subinterfaces/
-   subinterface[index=0]
+   /ietf-interfaces:interfaces/interface[name="1/1/1"]/ietf-ip:ipv4/
+   ietf-vrrp:vrrp/vrrp-instance[vrid=1]
+
+   Two key values of the same type are equal when they denote the same
+   YANG value, regardless of lexical form.  For example, the decimal64
+   key values 1.5, 1.50, and +1.5 are equal, so /example:items/
+   item[price=1.5] and /example:items/item[price=1.50] select the same
+   list entry.  String key values are equal only when they are identical
+   character for character.  The form [price="1.5"] is not valid because
+   decimal64 key values MUST NOT be quoted.
 
 3.10.3.  Keyless lists
 
@@ -708,7 +729,11 @@ Table of Contents
    The r prefix distinguishes a regular expression from a literal string
    value.  The pattern is matched against the string representation of
    the list key value in the data encoding used by the implementation
-   (for example, the JSON encoding defined in [RFC7951]).
+   (for example, the JSON encoding defined in [RFC7951]).  For numeric
+   and boolean key values, the pattern is instead matched against the
+   canonical form of the value: Section 9.2.2 of [RFC7950] for integers,
+   Section 9.3.2 for decimal64, and the lowercase true or false for
+   booleans.
 
    Regular expression key values MUST use the r'...' form.  Double-
    quoted strings MUST NOT be used to encode regular expressions.
@@ -763,8 +788,8 @@ Table of Contents
    "ethernet3"}]/description
 
    An implementation matches the list entry if the key value is equal to
-   any member of the set.  The comparison uses the same string
-   representation of key values as instance paths (see Section 3.10.2).
+   any member of the set.  Equality is determined as described in
+   Section 3.10.2.
 
 3.16.1.  Set Member Values
 
@@ -809,9 +834,9 @@ Table of Contents
    DIGIT are used as defined there.  Path segments and key names in
    predicates use node-identifier, as in the instance-identifier type in
    [RFC7950], and MAY include a module prefix (for example, /prefix:node
-   or [prefix:key="value"]).  An unquoted-value is a numeric or boolean
-   key value (see Section 3.10.2); all other key values use quoted-
-   string.
+   or [prefix:key="value"]).  An unquoted-value is an integer,
+   decimal64, or boolean key value (see Section 3.10.2); all other key
+   values use quoted-string.
 
    ypath = absolute-path
 
@@ -852,7 +877,7 @@ Table of Contents
 
    boolean-value = %s"true" / %s"false"
 
-   numeric-value = ["-"] 1*DIGIT [ "." 1*DIGIT ]
+   numeric-value = ["+" / "-"] 1*DIGIT [ "." 1*DIGIT ]
 
    unquoted-value = boolean-value / numeric-value
 
