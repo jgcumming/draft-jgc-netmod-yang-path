@@ -177,9 +177,9 @@ Table of Contents
 
 1.1.  Applicability
 
-   Ypath is a string syntax for identifying locations in a YANG data
-   tree.  It is intended for use in specifications and implementations
-   that need to:
+   Ypath is a string syntax for identifying locations in a YANG tree.
+   It is intended for use in specifications and implementations that
+   need to:
 
    *  enumerate or display paths in a YANG schema;
 
@@ -532,7 +532,7 @@ Table of Contents
    Schema path:
 
    /ietf-routing:routing/control-plane-protocols/control-plane-
-   protocol[type]/type
+   protocol[name]/type
 
    Instance path:
 
