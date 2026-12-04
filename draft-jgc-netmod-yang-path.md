@@ -100,7 +100,7 @@ API, or encoding.  Selection based on the contents of node values
 
 ## Applicability
 
-Ypath is a string syntax for identifying locations in a YANG data tree.  It is
+Ypath is a string syntax for identifying locations in a YANG tree.  It is
 intended for use in specifications and implementations that need to:
 
 - enumerate or display paths in a YANG schema;
@@ -505,7 +505,7 @@ value is not encoded in the path; it appears in the instance data value.
 Schema path:
 
 ```
-/ietf-routing:routing/control-plane-protocols/control-plane-protocol[type]/type
+/ietf-routing:routing/control-plane-protocols/control-plane-protocol[name]/type
 ```
 
 Instance path:
