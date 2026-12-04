@@ -1,0 +1,88 @@
+Change log
+==========
+
+Covers changes to the IETF draft only (draft-jgc-netmod-yang-path.md and formal-syntax.abnf). Newest entries first.
+
+2026-12-04 15:24 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Lists in Instance Data: replaced the only OpenConfig example, /openconfig-interfaces:interfaces/interface[name="1/1/1"]/subinterfaces/subinterface[index=0], with an IETF YANG example, /ietf-interfaces:interfaces/interface[name="1/1/1"]/ietf-ip:ipv4/ietf-vrrp:vrrp/vrrp-instance[vrid=1]. It still shows a quoted string key followed by an unquoted integer key (vrid is uint8 in RFC 8347). The module name changes at ipv4 (ietf-ip) and vrrp (ietf-vrrp), as described in Augmentations.
+
+2026-12-04 15:19 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Document Structure: converted the paragraph describing the sections into an unordered list, one item per section. Wording is unchanged.
+
+2026-12-04 15:17 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md, formal-syntax.abnf
+- Lists in Instance Data: replaced "numeric or boolean ... MAY appear without quotes, provided that the unquoted form is unambiguous" with: integer and boolean key values MAY be unquoted (RFC 7950 Sections 9.2.1 and 9.5.1); decimal64 key values MUST NOT be quoted (Section 9.3.1). Removed the undefined "unambiguous" condition.
+- Lists in Instance Data: added an equality rule. Key values of the same type are equal when they denote the same YANG value regardless of lexical form (for example, decimal64 1.5, 1.50 and +1.5), and string key values are equal only when identical. Added the example /example:items/item[price=1.5] and noted that [price="1.5"] is not valid.
+- Formal syntax (formal-syntax.abnf): numeric-value now accepts an optional "+" sign as well as "-" (RFC 7950 Sections 9.2.1 and 9.3.1).
+- Introduction (Section 1.x list of principal differences for instance paths): integer and boolean key values MAY be unquoted; decimal64 key values MUST NOT be quoted.
+- Key Value Sets: replaced the comparison based on string representation with a reference to the equality rule in Lists in Instance Data.
+- Regular Expressions: for numeric and boolean key values, the pattern is matched against the canonical form (RFC 7950 Section 9.2.2 for integers, 9.3.2 for decimal64, lowercase true/false for booleans) instead of the encoding string.
+- Unquoted values (ABNF prose): "numeric or boolean" changed to "integer, decimal64, or boolean".
+
+2026-12-04 15:20 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Section 3.8 (Choices): replaced the abstract nested shorthand choice example (choices `a` and `b`, leaf `l`) with one based on the `server`/`protocol` model. The `protocol` choice now contains a `stream` choice (explicit cases `tcp` and `tls`) and a `udp` container. Added instance paths (/example:server/tcp/port, /example:server/tls/port, /example:server/udp/port) and schema paths (/example:server/protocol/stream/stream/tcp/tcp/port, .../stream/stream/tls/tls/port, /example:server/protocol/udp/udp/port) with a one-sentence explanation of the segments. Changed "in the model above" to "in the `server` container above" in the augment example.
+
+2026-12-04 15:12 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Section 3.8 (Choices): restored, in shorter wording, the three items removed at 15:08: the explanation that in the shorthand schema paths the first `tcp` is the implicit case node and the second is the container; the nested shorthand choice example (/example:server/a/b/b/x/l, YANG 1.1); and the augment example (/example:server/protocol/example-ext:sctp/sctp/port, instance path /example:server/example-ext:sctp/port). The augment text refers to the Augmentations section by name rather than by anchor, so no heading anchors or RFC 6020 reference were re-added.
+
+2026-12-04 15:08 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Section 3.8 (Choices): condensed the 14:56 additions to match the original wording. The rule is now a single sentence ("MUST emit a path segment for every `choice` node and every `case` node, including implicit case nodes created by the shorthand form (see Section 7.9.2 of RFC 7950)"). Kept the shorthand-case example with a two-line explanation. Removed the YANG 1.0/1.1 paragraph, the nested-shorthand-choice example, and the augment example.
+- Section 5.3 (Path Enumeration): removed the sentence added at 14:56 (duplicated the Section 3.8 rule).
+- Removed the RFC 6020 informative reference and the {#choices} and {#augmentations} heading anchors added at 14:56 (no longer used).
+- Kept: Terminology entry "implicit case node".
+
+2026-12-04 14:56 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Section 3.8 (Choices): clarified that the MUST to emit a path segment for choice and case nodes applies to every case node, including implicit case nodes created by the shorthand form of Section 7.9.2 of RFC 7950, to the schema tree rather than the YANG source, and to any yang-version. Added a note on which statements support the shorthand in YANG 1.0 (RFC 6020) and YANG 1.1 (RFC 7950). Added three examples: a shorthand-case module (same instance and schema paths as the explicit-case example), a nested shorthand choice (/example:server/a/b/b/x/l), and a shorthand case added by an augment (/example:server/protocol/example-ext:sctp/sctp/port). Added anchors {#choices} and {#augmentations} to the Choices and Augmentations headings.
+- Terminology: added "implicit case node".
+- Section 5.3 (Path Enumeration): added that an implementation MUST return a path segment for every choice and case node, including implicit case nodes.
+- Informative references: added RFC 6020.
+
+2026-12-04 14:42 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Section 3.14 (Wildcards): removed the rule that if any key in a multi-key list uses a wildcard, all keys MUST use wildcards. Different keys of the same list entry MAY now use different options (literal value, wildcard, regular expression, or key value set), with only one option chosen per key. Replaced the valid/not-valid examples to match: valid examples now mix wildcards, literals, a regular expression and a key value set; the not-valid example gives two options for the same key.
+- Section 3.15.3 (Regular Expressions, Multi-Key Lists): removed "Unlike wildcards" and added wildcards and key value sets to the options a regular expression may be combined with.
+- Section 4 (Formal Syntax) prose: replaced the "wildcard mixing" example of a forbidden literal value with "combining a key value set with a regular expression for the same key".
+
+2026-12-04 14:15 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Added a new appendix, "Relation to existing IETF activities", in the back matter before Acknowledgments. It has three subsections: YANG Packages (draft-ietf-netmod-yang-packages), YANG Push version 2 (draft-ietf-netconf-yang-push-2), and YANG Next (draft-ietf-netmod-yang-next-agreement). Each gives a short description from the draft abstract and the relationship to ypath.
+
+2026-12-04 14:11 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Section 3.15 (Regular Expressions): changed the one remaining "filter paths" (split across a line break) to "selection paths", which the earlier rename had missed.
+
+2026-12-04 14:09 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Moved the paragraph "Ypath is not a query language..." out of the end of the Relationship to Other Path Formats section into a new section, "Not a Query Language", placed directly after "Out of Scope" near the start of the document. The text is unchanged.
+
+2026-12-04 14:05 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Section 3.14 (Wildcards): a wildcard MUST be written as `*` without quotes, for string, numeric, and boolean keys. A double-quoted `"*"` is a literal string key value containing an asterisk, not a wildcard. Replaced the rule requiring quotes for string keys and resolved the TODO asking whether `*` needed quotes.
+- Section 3.14 (Wildcards), multi-key examples: changed `[key1="*"][key2="*"]` to `[key1=*][key2=*]` and `[key2="*"]` to `[key2=*]`.
+- Section 6.1 (Referencing YANG Paths in NETCONF Filters): changed the example from `[name="*"]` to `[name=*]`.
+
+2026-12-04 14:02 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md, formal-syntax.abnf
+- Renamed the grammar rule "filter-predicate" to "selection-predicate" in the ABNF (rule definition and its use in the predicate alternatives) and in the prose in Section 4 ("A `selection-predicate` is syntactically identical to an `instance-predicate`"). The "filter-specific" comment wording was not changed.
+
+2026-12-04 14:01 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Section 3.16 (Key Value Sets), introduction: moved the new key value set / regular expression rule into its own paragraph. Restored the sentence "They MUST NOT be used in schema paths or in instance paths that identify a single known node." that the 13:59 edit had dropped from the introduction.
+
+2026-12-04 13:59 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Section 3.16 (Key Value Sets), introduction: added that a key value set MUST NOT be used in conjunction with a regular expression for the same key, with a cross-reference to the Regular Expressions section.
+
+2026-12-04 13:56 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Section 3.1 (Root of the YANG Path): replaced the sentence about a specification that splits a path into a prefix and a sub-path with text saying a specific use of a ypath MAY split the ypath into a prefix and a sub-path. The prefix MAY be specified or inferred, depending on the application, but the prefix and sub-path MUST be considered together when evaluating the path, from the root.
+
+2026-12-04 13:47 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md, formal-syntax.abnf
+- Renamed the term "filter path" to "selection path" (21 occurrences in the draft, including the "filter path" definition, two section headings, and one ABNF comment). Grammar rule names "filter-predicate" and "filter-specific" are unchanged.
