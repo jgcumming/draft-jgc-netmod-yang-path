@@ -114,8 +114,8 @@ NETCONF {{RFC6241}} or RESTCONF {{RFC8040}}.
 
 ## Out of Scope {#out-of-scope}
 
-Ypath identifies a node or a set of nodes in a YANG schema or instance tree.  
-Predicates in selection paths apply only to list key values.  
+Ypath identifies a node or a set of nodes in a YANG schema or instance tree.
+Predicates in selection paths apply only to list key values.
 The following are out of scope for this document:
 
 * selection or matching based on the value of any node other than a list key
@@ -204,6 +204,11 @@ path segment:
 : A single component of a ypath, consisting of a node name and optional key
   predicates, separated from adjacent segments by a `/` character.
 
+implicit case node:
+: A `case` node that exists in the YANG schema tree because the `case`
+  statement was omitted using the shorthand form defined in Section 7.9.2 of
+  {{RFC7950}}.  Its identifier is the same as the identifier of its child node.
+
 The terminology for YANG data nodes (for example, leaf, list, container) is
 defined in {{RFC7950}}.
 
@@ -212,7 +217,7 @@ defined in {{RFC7950}}.
 This section defines the ypath format.  The normative grammar is given in
 {{formal-syntax}}.
 
-The ypath format applies to YANG schema information, YANG instance data, 
+The ypath format applies to YANG schema information, YANG instance data,
 filter expressions and the selection of specific elements of instance data.
 Predicates in selection paths are limited to list key values;
 selection based on any other node value is out of scope (see {{out-of-scope}}).
@@ -220,7 +225,7 @@ selection based on any other node value is out of scope (see {{out-of-scope}}).
 ## Root of the YANG Path
 
 A ypath is always expressed from the root of the YANG data tree.  A specific
-application of a ypath MAY choose to split the ypath into a prefix and a sub-path.  
+application of a ypath MAY choose to split the ypath into a prefix and a sub-path.
 In that case, the prefix MAY be specified or inferred, depending on the
 application, but the prefix and the sub-path MUST be considered together when
 evaluating the path, from the root.
@@ -350,7 +355,8 @@ therefore does not include a segment for the choice or case node when considerin
 instance-data.  The path proceeds directly to the node within the selected case.
 
 When walking a schema tree to enumerate paths, implementations MUST emit a
-path segment for both the `choice` and `case` nodes.
+path segment for every `choice` node and every `case` node, including implicit
+case nodes created by the shorthand form (see Section 7.9.2 of {{RFC7950}}).
 
 For example, consider the following YANG model:
 
@@ -393,6 +399,99 @@ Schema paths:
 ```
 /example:server/protocol/tcp/tcp/port
 /example:server/protocol/udp/udp/port
+```
+
+The following `server` container is equivalent to the one above, with the `case`
+statements omitted using the shorthand form:
+
+```
+container server {
+  choice protocol {
+    container tcp {
+      leaf port {
+        type uint8;
+      }
+    }
+    container udp {
+      leaf port {
+        type uint8;
+      }
+    }
+  }
+}
+```
+
+Here `tcp` and `udp` are implicit case nodes, so the instance paths and schema
+paths are the same as those shown above.  In the schema paths, the first `tcp`
+is the implicit case node and the second is the container.
+
+In YANG 1.1, a `choice` can be the single child of a shorthand case.  For
+example, the following `server` container adds a `stream` choice, with explicit
+`tcp` and `tls` cases, to the `protocol` choice:
+
+```
+container server {
+  choice protocol {
+    choice stream {
+      case tcp {
+        container tcp {
+          leaf port {
+            type uint8;
+          }
+        }
+      }
+      case tls {
+        container tls {
+          leaf port {
+            type uint8;
+          }
+        }
+      }
+    }
+    container udp {
+      leaf port {
+        type uint8;
+      }
+    }
+  }
+}
+```
+
+Instance paths:
+
+```
+/example:server/tcp/port
+/example:server/tls/port
+/example:server/udp/port
+```
+
+Schema paths:
+
+```
+/example:server/protocol/stream/stream/tcp/tcp/port
+/example:server/protocol/stream/stream/tls/tls/port
+/example:server/protocol/udp/udp/port
+```
+
+In the first two schema paths, `protocol` is the outer choice, the first `stream`
+is the implicit case node, the second `stream` is the inner choice, `tcp` and `tls`
+are explicit cases, and the next `tcp` and `tls` are the containers.
+
+A shorthand case can also be added to a choice by an `augment` statement.  The
+implicit case node is then defined by the augmenting module, so the module name
+changes at the implicit case node (see Augmentations).  For example, if the
+module `example-ext` augments the choice `protocol` in the `server` container above with a
+container `sctp` that contains a leaf `port`, and omits the `case` statement, the
+schema path to the leaf is:
+
+```
+/example:server/protocol/example-ext:sctp/sctp/port
+```
+
+and the instance path is:
+
+```
+/example:server/example-ext:sctp/port
 ```
 
 ## Identities and Identity References (identityref)

@@ -3,6 +3,28 @@ Change log
 
 Covers changes to the IETF draft only (draft-jgc-netmod-yang-path.md and formal-syntax.abnf). Newest entries first.
 
+2026-12-04 15:20 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Section 3.8 (Choices): replaced the abstract nested shorthand choice example (choices `a` and `b`, leaf `l`) with one based on the `server`/`protocol` model. The `protocol` choice now contains a `stream` choice (explicit cases `tcp` and `tls`) and a `udp` container. Added instance paths (/example:server/tcp/port, /example:server/tls/port, /example:server/udp/port) and schema paths (/example:server/protocol/stream/stream/tcp/tcp/port, .../stream/stream/tls/tls/port, /example:server/protocol/udp/udp/port) with a one-sentence explanation of the segments. Changed "in the model above" to "in the `server` container above" in the augment example.
+
+2026-12-04 15:12 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Section 3.8 (Choices): restored, in shorter wording, the three items removed at 15:08: the explanation that in the shorthand schema paths the first `tcp` is the implicit case node and the second is the container; the nested shorthand choice example (/example:server/a/b/b/x/l, YANG 1.1); and the augment example (/example:server/protocol/example-ext:sctp/sctp/port, instance path /example:server/example-ext:sctp/port). The augment text refers to the Augmentations section by name rather than by anchor, so no heading anchors or RFC 6020 reference were re-added.
+
+2026-12-04 15:08 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Section 3.8 (Choices): condensed the 14:56 additions to match the original wording. The rule is now a single sentence ("MUST emit a path segment for every `choice` node and every `case` node, including implicit case nodes created by the shorthand form (see Section 7.9.2 of RFC 7950)"). Kept the shorthand-case example with a two-line explanation. Removed the YANG 1.0/1.1 paragraph, the nested-shorthand-choice example, and the augment example.
+- Section 5.3 (Path Enumeration): removed the sentence added at 14:56 (duplicated the Section 3.8 rule).
+- Removed the RFC 6020 informative reference and the {#choices} and {#augmentations} heading anchors added at 14:56 (no longer used).
+- Kept: Terminology entry "implicit case node".
+
+2026-12-04 14:56 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Section 3.8 (Choices): clarified that the MUST to emit a path segment for choice and case nodes applies to every case node, including implicit case nodes created by the shorthand form of Section 7.9.2 of RFC 7950, to the schema tree rather than the YANG source, and to any yang-version. Added a note on which statements support the shorthand in YANG 1.0 (RFC 6020) and YANG 1.1 (RFC 7950). Added three examples: a shorthand-case module (same instance and schema paths as the explicit-case example), a nested shorthand choice (/example:server/a/b/b/x/l), and a shorthand case added by an augment (/example:server/protocol/example-ext:sctp/sctp/port). Added anchors {#choices} and {#augmentations} to the Choices and Augmentations headings.
+- Terminology: added "implicit case node".
+- Section 5.3 (Path Enumeration): added that an implementation MUST return a path segment for every choice and case node, including implicit case nodes.
+- Informative references: added RFC 6020.
+
 2026-12-04 14:42 (UTC-5)
 - Files: draft-jgc-netmod-yang-path.md
 - Section 3.14 (Wildcards): removed the rule that if any key in a multi-key list uses a wildcard, all keys MUST use wildcards. Different keys of the same list entry MAY now use different options (literal value, wildcard, regular expression, or key value set), with only one option chosen per key. Replaced the valid/not-valid examples to match: valid examples now mix wildcards, literals, a regular expression and a key value set; the not-valid example gives two options for the same key.
