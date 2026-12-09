@@ -367,7 +367,7 @@ case nodes created by the shorthand form (see Section 7.9.2 of {{RFC7950}}).
 
 For example, consider the following YANG model:
 
-```
+~~~~ yang
 module example {
   yang-version 1.1;
   namespace "urn:example:example";
@@ -392,26 +392,26 @@ module example {
     }
   }
 }
-```
+~~~~
 
 Instance paths:
 
-```
+~~~~ ypath
 /example:server/tcp/port
 /example:server/udp/port
-```
+~~~~
 
 Schema paths:
 
-```
+~~~~ ypath
 /example:server/protocol/tcp/tcp/port
 /example:server/protocol/udp/udp/port
-```
+~~~~
 
 The following `server` container is equivalent to the one above, with the `case`
 statements omitted using the shorthand form:
 
-```
+~~~~ yang
 container server {
   choice protocol {
     container tcp {
@@ -426,7 +426,7 @@ container server {
     }
   }
 }
-```
+~~~~
 
 Here `tcp` and `udp` are implicit case nodes, so the instance paths and schema
 paths are the same as those shown above.  In the schema paths, the first `tcp`
@@ -436,7 +436,7 @@ In YANG 1.1, a `choice` can be the single child of a shorthand case.  For
 example, the following `server` container adds a `stream` choice, with explicit
 `tcp` and `tls` cases, to the `protocol` choice:
 
-```
+~~~~ yang
 container server {
   choice protocol {
     choice stream {
@@ -462,23 +462,23 @@ container server {
     }
   }
 }
-```
+~~~~
 
 Instance paths:
 
-```
+~~~~ ypath
 /example:server/tcp/port
 /example:server/tls/port
 /example:server/udp/port
-```
+~~~~
 
 Schema paths:
 
-```
+~~~~ ypath
 /example:server/protocol/stream/stream/tcp/tcp/port
 /example:server/protocol/stream/stream/tls/tls/port
 /example:server/protocol/udp/udp/port
-```
+~~~~
 
 In the first two schema paths, `protocol` is the outer choice, the first `stream`
 is the implicit case node, the second `stream` is the inner choice, `tcp` and `tls`
@@ -531,10 +531,10 @@ List handling differs between schema paths and instance paths.
 A schema path to a list names the list node.  To address the list keys, each key
 name appears in its own bracket pair without a value.  For example:
 
-```
+~~~~ ypath
 /ietf-routing-policy:routing-policy/defined-sets/prefix-sets/prefix-set
 /ietf-routing-policy:routing-policy/defined-sets/prefix-sets/prefix-set[name]
-```
+~~~~
 
 For multi-key lists:
 
@@ -596,7 +596,7 @@ A keyless list in schema may be referenced without providing a key in square bra
 
 Consider the `ietf-isis@2022-10-19.yang` model and the `adjacency-state` grouping:
 
-```
+~~~~ yang
 container adjacencies {
   config false;
   list adjacency {
@@ -613,7 +613,7 @@ container adjacencies {
       "List of operational adjacencies.";
   }
 }
-```
+~~~~
 
 In this model, `adjacency` is a keyless list.  Therefore, the ypath to the
 `neighbor-sys-type` is:
@@ -700,10 +700,10 @@ schema paths.
 A wildcard MUST be written as `*` without quotes, for string-typed, numeric, and
 boolean keys alike:
 
-```
+~~~~ ypath
 /ietf-interfaces:interfaces[name=*]
 /example:items/item[index=*]
-```
+~~~~
 
 A double-quoted `"*"` is not a wildcard.  It is a string key value that contains
 an asterisk character, and it matches only list entries whose key value is that
@@ -718,11 +718,11 @@ options: a literal value, a wildcard, a regular expression (see
 {{regular-expressions}}), or a key value set (see {{key-value-sets}}).  Only one
 option MAY be chosen for each key.  For example:
 
-```
+~~~~ ypath
 /module:list[key1=*][key2=*]
 /module:list[key1="foo"][key2=*]
 /module:list[key1=r'^a.*'][key2={"x", "y"}]
-```
+~~~~
 
 ## Regular Expressions {#regular-expressions}
 
@@ -809,11 +809,11 @@ Each member of a key value set is a literal key value.  Members MAY be
 expressed as a double-quoted string or, if the value contains only characters
 valid for an unquoted value, without quotes.  For example:
 
-```
+~~~~ ypath
 /ietf-interfaces:interfaces/interface[name={"ethernet1", "ethernet3"}]/description
 /module:items/item[id={1, 2, 3}]
 /module:items/item[name={"foo", "bar"}]
-```
+~~~~
 
 Wildcards, regular expressions, and nested key value sets MUST NOT appear as
 set members.
@@ -839,7 +839,7 @@ Considering the instance path
 `/ietf-routing:routing/control-plane-protocols/ietf-ospf:ospf/address-family`
 with a value of `ipv4`, the corresponding JSON based on {{RFC7951}} is:
 
-```
+~~~~ json
 {
   "ietf-routing:routing": {
     "control-plane-protocols": {
@@ -849,7 +849,7 @@ with a value of `ipv4`, the corresponding JSON based on {{RFC7951}} is:
     }
   }
 }
-```
+~~~~
 
 
 
