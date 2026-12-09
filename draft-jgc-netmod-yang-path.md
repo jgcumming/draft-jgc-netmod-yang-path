@@ -240,8 +240,9 @@ are resolved when the path is parsed.
 ## Path Types
 
 A ypath is used in three forms, which differ in what they identify and in which
-predicates they allow.  All three share the same syntax: a leading `/`, path
-segments separated by `/`, module-qualified names, and optional predicates, as
+predicates they allow.  All three share the same syntax: path segments
+separated by `/` (with a leading `/` for an absolute path; see
+{{root-of-the-yang-path}}), module-qualified names, and optional predicates, as
 defined in {{formal-syntax}}.  The form of a given ypath is determined by its
 context.
 
@@ -251,7 +252,9 @@ A schema path identifies a location in the YANG schema tree.  It does not
 identify any instance data.
 
 * Every schema node is addressable, including `choice` and `case` nodes, which
-  do not appear in instance data.
+  do not appear in instance data.  An action's `input` and `output` nodes are
+  the exception: they are not addressable.  A node inside either one uses the
+  `input::` or `output::` form (see {{actions}}).
 * A list entry is named by listing each key name in its own square-bracket
   pair, without a value, for example `prefix-set[name]`.  A key name MUST NOT be
   used as a child path segment.
@@ -288,23 +291,42 @@ used in filter expressions and other selection operations.
   other node is out of scope (see {{out-of-scope}}).
 * Selection forms are not used in schema paths.
 
-## Root of the YANG Path
+## Root of the YANG Path {#root-of-the-yang-path}
 
-A ypath is always expressed from the root of the YANG data tree.  A specific
-application of a ypath MAY choose to split the ypath into a prefix and a sub-path.
-In that case, the prefix MAY be specified or inferred, depending on the
-application, but the prefix and the sub-path MUST be considered together when
-evaluating the path, from the root.
+A ypath is either an absolute path (`absolute-path`, starting with `/`) or a
+relative path (`relative-path`, omitting the leading `/`), as defined in
+{{formal-syntax}}.  A relative path is always paired with a prefix that MAY be
+specified explicitly (for example, in a protocol subscription) or obtained
+through context (for example, the location of a future YANG `must` or `when`
+statement in a YANG module), depending on the specific use-case.
 
-Approach 1:
+Either way, evaluation of the path MUST be from the root of the YANG data tree.
+When a prefix and a relative path are used, the two parts MUST be combined and
+evaluated together as one absolute path from the root.  A relative path can
+move back up the tree, because the prefix it is applied to has to be known,
+either explicitly or through context, before the path can be evaluated.
+
+Approach 1 (absolute path):
 
 - Path: `/item1/item2/item3/item4`
 
-Approach 2:
+Approach 2 (explicit prefix and relative path):
 
 - Prefix: `/item1/item2`
-- Sub-path: `/item3/item4`
+- Relative path: `item3/item4`
 - (Yields) Path: `/item1/item2/item3/item4`
+
+Approach 3 (context prefix and relative path):
+
+- Context prefix: `/item1/item2`
+- Relative path: `item3/item4`
+- (Yields) Path: `/item1/item2/item3/item4`
+
+One hypothetical use of Approach 3 is in a future YANG `must` or `when`
+statement.  There the context prefix is known from the position of the
+statement in the schema model, so the statement needs to supply only the
+relative path.  This is an illustration of the mechanism, not a defined use:
+this document does not specify how `must` or `when` statements use ypath.
 
 
 
@@ -735,7 +757,7 @@ Metadata annotations defined in {{RFC7952}} are not part of the ypath syntax.
 A ypath identifies a data tree node only; it does not reference metadata
 annotations attached to nodes.
 
-## Actions
+## Actions {#actions}
 
 A ypath to a YANG action names the action node.  For example:
 
@@ -743,25 +765,44 @@ A ypath to a YANG action names the action node.  For example:
 /example:mycontainer/do-something
 ```
 
-The action `input` and `output` nodes are not included in the path used to
-invoke the action.  Input parameters are supplied separately in the protocol or
+The path used to invoke the action does not include the action's `input` or
+`output` nodes.  Input parameters are supplied separately in the protocol or
 API operation that invokes the action.
 
-**TODO: Consider how input/output paths should be displayed.  One solution is to
-add a new notation to show input and output.  This is needed as `input` and `output`
-fields to an `action` may have name collisions, for example, the `input` `name` and the
-`output` `name` which would appear as `/example:mycontainer/do-something/name` for both
-despite being distinctly separate fields.  A proposal might be the `::` notation
-to signify that the name before it specifies whether it is `input` or `output` with
-these being the only supported options, for example,**
+The `input` and `output` nodes are not addressable.  A path MUST NOT name
+either node as a path segment.  Their contents are addressable.  A child of
+`input` and a child of `output` may have the same identifier, so the first
+segment names the side and then the child, separated by `::`.  The only words
+permitted before `::` are `input` and `output`, and they are case-sensitive.
+They are not module names, and they do not change the module name inherited
+along the path (see {{module-qualified-names}}).  For example, a `name` leaf
+that exists under both nodes is addressed as:
+
+~~~~ ypath
+/example:mycontainer/do-something/input::name
+/example:mycontainer/do-something/output::name
+~~~~
+
+The `::` marker appears only on that first segment.  Later segments are
+ordinary path segments.  A node added under `input` or `output` by an augment
+carries the augmenting module's name after `::`.  A nested node uses the marker
+only once:
 
 ```
-/example:mycontainer/do-something/input::name
+/example:mycontainer/do-something/input::parameters/name
 ```
-**and**
-```
-/example:mycontainer/do-something/output::name
-```
+
+A list under `input` or `output` uses the schema-path key form, for example
+`input::item[name]`.  A path that uses this form is a schema path.
+
+A path that names the `input` or `output` node, or that identifies one of its
+descendants without the marker, is invalid:
+
+~~~~ ypath
+/example:mycontainer/do-something/input
+/example:mycontainer/do-something/output
+/example:mycontainer/do-something/name
+~~~~
 
 ## Wildcards {#wildcards}
 
@@ -970,6 +1011,15 @@ use `ypath-string`.
 {::include formal-syntax.abnf}
 ~~~~
 
+An `action-io-step` addresses a node inside an action's `input` or `output`
+node: the word `input` or `output`, then `::`, then a `node-identifier`.  The
+`input` and `output` nodes are not themselves path segments.  See {{actions}}.
+
+A `relative-path` omits the leading `/` and is paired with a prefix that is
+either specified explicitly or established by context (for example, a future
+YANG `must` or `when` statement).  It is combined with that prefix and
+evaluated from the root of the YANG data tree (see {{root-of-the-yang-path}}).
+
 A `selection-predicate` is syntactically identical to an `instance-predicate`.
 Filter-specific `key-value` forms (wildcards, regular expressions, and key
 value sets) are defined in {{wildcards}}, {{regular-expressions}}, and
@@ -988,9 +1038,11 @@ A ypath producer (for example, a tool that emits schema paths or an interface
 that returns the current context path) MUST:
 
 - generate paths that conform to the grammar in {{formal-syntax}};
-- use a leading `/` on every path;
-- include a module name on the first path segment unless a specification
-defines a default module for the context; and
+- use a leading `/` on every absolute path (a `relative-path` omits the
+  leading `/` and MUST only be used where a context prefix is established);
+- include a module name on the first path segment of an absolute path unless a
+  specification defines a default module for the context (a `relative-path`
+  inherits the module name from its context prefix unless overridden); and
 - use schema predicates for schema paths and value predicates for instance
 paths.
 
@@ -1014,7 +1066,9 @@ wildcard `*`, a `regex-value`, or a `key-value-set` in key predicates.
 
 An implementation that walks a YANG schema and returns ypaths MUST return
 schema paths with list key names in bracket pairs and MUST NOT return paths
-that address list keys as child node segments.
+that address list keys as child node segments.  It MUST NOT return a path to
+an action's `input` or `output` node.  A node inside either one MUST use the
+`input::` or `output::` form (see {{actions}}).
 
 # Examples {#examples}
 
