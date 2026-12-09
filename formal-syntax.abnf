@@ -1,8 +1,15 @@
-ypath = absolute-path
+ypath = absolute-path / relative-path
 
 absolute-path = 1*("/" path-step)
 
-path-step = node-identifier *predicate
+relative-path = path-step *("/" path-step)
+
+path-step = action-io-step / node-identifier *predicate
+
+action-io-step = action-io "::" node-identifier *predicate
+
+action-io = %s"input" / %s"output"
+             ; case-sensitive.  Not a module name.
 
 predicate = schema-predicate
           / instance-predicate

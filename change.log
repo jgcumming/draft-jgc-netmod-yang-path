@@ -3,6 +3,33 @@ Change log
 
 Covers changes to the IETF draft only (draft-jgc-netmod-yang-path.md and formal-syntax.abnf). Newest entries first.
 
+2026-12-09 16:53 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Root of the YANG Path: added a paragraph after Approach 3 (context prefix and relative path). It describes a hypothetical future use in a must or when statement, where the context prefix comes from the statement's position in the schema model. The paragraph states that this document does not define how must or when statements use ypath.
+
+2026-12-09 16:47 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Root of the YANG Path and Formal Syntax prose: unified on `relative path` (`relative-path`, no leading `/`) and removed `sub-path`. Both explicit-prefix and context-prefix forms pair a prefix with a `relative-path` (e.g., `item3/item4`) and evaluate from the root. Noted that a relative path can move back up the tree, since the prefix it is applied to must be known, explicitly or through context, before evaluation.
+
+2026-12-09 16:43 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md, formal-syntax.abnf
+- Root of the YANG Path: added relative path (sub-path without a leading `/`) for use-cases such as future YANG `must` and `when` statements where the prefix is established by context. Evaluation remains from the root of the YANG data tree after combining the context prefix and the relative path.
+- Formal syntax (formal-syntax.abnf): added `relative-path = path-step *("/" path-step)` and updated `ypath = absolute-path / relative-path`. Updated Path Types, Formal Syntax prose, and Producers conformance to match.
+
+2026-12-09 16:37 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Root of the YANG Path: the prefix MAY be specified or obtained through context, depending on the use-case. Either way, evaluation of the path MUST be from the root. A prefix and a sub-path are evaluated together as one path from the root.
+
+2026-12-09 16:32 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Actions: an action's input and output nodes are not addressable. A path MUST NOT name either node as a segment. Only their contents are addressable, using input:: or output::. The paths /example:mycontainer/do-something/input and /example:mycontainer/do-something/output are invalid. Schema Paths and Path Enumeration state the same rule.
+
+2026-12-09 16:05 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md, formal-syntax.abnf
+- Actions: replaced the input/output TODO with normative text. The first segment under an action's input or output node uses input:: or output::, so a child name that exists on both sides is unambiguous. The marker is not repeated on later segments. input and output are not module names. A descendant reached without the marker is invalid, and a list under either node uses the schema-path key form. The path that invokes the action still omits input and output.
+- Schema Paths and Path Enumeration refer to this form.
+- Formal syntax (formal-syntax.abnf): new rules action-io-step and action-io. action-io is the case-sensitive word input or output.
+
 2026-12-09 15:51 (UTC-5)
 - Files: draft-jgc-netmod-yang-path.md, formal-syntax.abnf
 - Quoting: a parser MUST reject an escape whose value is not a Unicode scalar value, including surrogate code points and any value greater than U+10FFFF. Each escape denotes one code point; a pair of surrogate escapes is not combined into one character.
