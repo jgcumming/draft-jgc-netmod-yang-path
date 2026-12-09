@@ -1619,7 +1619,11 @@ has no syntactic role in a ypath.<a href="#section-3-3" class="pilcrow">¶</a></
 <code>\\</code> represents a backslash.  A Unicode code point <span class="bcp14">MAY</span> also be written as
 <code>\uXXXX</code> or <code>\UXXXXXXXX</code>, where each X is a hexadecimal digit.  A code point
 written as an escape <span class="bcp14">MUST</span> be a Unicode scalar value; the surrogate code points
-U+D800 through U+DFFF <span class="bcp14">MUST NOT</span> be written as escapes.  These escapes apply to key
+U+D800 through U+DFFF <span class="bcp14">MUST NOT</span> be written as escapes.  A parser <span class="bcp14">MUST</span> reject a
+path that contains an escape whose value is not a Unicode scalar value.  This
+includes the surrogate code points and any value greater than U+10FFFF.  Each
+escape denotes one code point: a pair of surrogate escapes is not combined into
+a single character.  These escapes apply to key
 values, set members, leaf-list values, and regular expression patterns.  Escapes
 are resolved when the path is parsed.<a href="#section-3-4" class="pilcrow">¶</a></p>
 <div id="path-types">
@@ -2509,7 +2513,22 @@ escaped-quote = "\" DQUOTE
 
 escaped-backslash = "\" "\"
 
-unicode-escape = %s"\u" 4HEXDIG / %s"\U" 8HEXDIG
+unicode-escape = %s"\u" u4-scalar / %s"\U" u8-scalar
+
+u4-scalar = hex-not-d 3HEXDIG
+          / "D" %x30-37 2HEXDIG
+            ; U+0000-U+CFFF, U+D000-U+D7FF, and U+E000-U+FFFF.
+            ; Excludes the surrogates U+D800-U+DFFF.
+
+hex-not-d = DIGIT / "A" / "B" / "C" / "E" / "F"
+
+u8-scalar = 4"0" u4-scalar
+          / "000" hex-not-zero 4HEXDIG
+          / "0010" 4HEXDIG
+            ; U+00000000-U+0010FFFF, excluding surrogates.
+
+hex-not-zero = "1" / "2" / "3" / "4" / "5" / "6" / "7" / "8" / "9"
+             / "A" / "B" / "C" / "D" / "E" / "F"
 
 unescaped-char = %x00-21 / %x23-5B / %x5D-D7FF / %xE000-10FFFF
                  ; any Unicode scalar value except DQUOTE (0x22)
