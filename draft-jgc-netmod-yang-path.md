@@ -229,7 +229,11 @@ Within a double-quoted string, `\"` represents a double quote character and
 `\\` represents a backslash.  A Unicode code point MAY also be written as
 `\uXXXX` or `\UXXXXXXXX`, where each X is a hexadecimal digit.  A code point
 written as an escape MUST be a Unicode scalar value; the surrogate code points
-U+D800 through U+DFFF MUST NOT be written as escapes.  These escapes apply to key
+U+D800 through U+DFFF MUST NOT be written as escapes.  A parser MUST reject a
+path that contains an escape whose value is not a Unicode scalar value.  This
+includes the surrogate code points and any value greater than U+10FFFF.  Each
+escape denotes one code point: a pair of surrogate escapes is not combined into
+a single character.  These escapes apply to key
 values, set members, leaf-list values, and regular expression patterns.  Escapes
 are resolved when the path is parsed.
 

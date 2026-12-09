@@ -53,7 +53,22 @@ escaped-quote = "\" DQUOTE
 
 escaped-backslash = "\" "\"
 
-unicode-escape = %s"\u" 4HEXDIG / %s"\U" 8HEXDIG
+unicode-escape = %s"\u" u4-scalar / %s"\U" u8-scalar
+
+u4-scalar = hex-not-d 3HEXDIG
+          / "D" %x30-37 2HEXDIG
+            ; U+0000-U+CFFF, U+D000-U+D7FF, and U+E000-U+FFFF.
+            ; Excludes the surrogates U+D800-U+DFFF.
+
+hex-not-d = DIGIT / "A" / "B" / "C" / "E" / "F"
+
+u8-scalar = 4"0" u4-scalar
+          / "000" hex-not-zero 4HEXDIG
+          / "0010" 4HEXDIG
+            ; U+00000000-U+0010FFFF, excluding surrogates.
+
+hex-not-zero = "1" / "2" / "3" / "4" / "5" / "6" / "7" / "8" / "9"
+             / "A" / "B" / "C" / "D" / "E" / "F"
 
 unescaped-char = %x00-21 / %x23-5B / %x5D-D7FF / %xE000-10FFFF
                  ; any Unicode scalar value except DQUOTE (0x22)

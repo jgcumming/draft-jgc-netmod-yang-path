@@ -3,6 +3,11 @@ Change log
 
 Covers changes to the IETF draft only (draft-jgc-netmod-yang-path.md and formal-syntax.abnf). Newest entries first.
 
+2026-12-09 15:51 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md, formal-syntax.abnf
+- Quoting: a parser MUST reject an escape whose value is not a Unicode scalar value, including surrogate code points and any value greater than U+10FFFF. Each escape denotes one code point; a pair of surrogate escapes is not combined into one character.
+- Formal syntax (formal-syntax.abnf): unicode-escape now uses u4-scalar and u8-scalar, which exclude U+D800-U+DFFF and values above U+10FFFF. \u00E9, \uD7FF, \uE000, and \U0010FFFF match; \uD800 and \U00110000 do not.
+
 2026-12-09 14:48 (UTC-5)
 - Files: draft-jgc-netmod-yang-path.md
 - Regular Expression Dialect: added two bullets on what I-Regexp omits. There are no multi-character escapes (\d, \w, \s) and no POSIX character classes, so authors write explicit ranges or Unicode properties such as [0-9] or \p{Nd}. The dot excludes CR and LF (equivalent to [^\n\r]) and matches one Unicode scalar value, not a byte or a grapheme cluster. Added a note that the backslashes in these patterns are doubled inside a ypath, with examples.
