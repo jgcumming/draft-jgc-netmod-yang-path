@@ -1632,8 +1632,9 @@ are resolved when the path is parsed.<a href="#section-3-4" class="pilcrow">¶</
 <a href="#section-3.1" class="section-number selfRef">3.1. </a><a href="#name-path-types" class="section-name selfRef">Path Types</a>
         </h3>
 <p id="section-3.1-1">A ypath is used in three forms, which differ in what they identify and in which
-predicates they allow.  All three share the same syntax: a leading <code>/</code>, path
-segments separated by <code>/</code>, module-qualified names, and optional predicates, as
+predicates they allow.  All three share the same syntax: path segments
+separated by <code>/</code> (with a leading <code>/</code> for an absolute path; see
+<a href="#root-of-the-yang-path" class="auto internal xref">Section 3.2</a>), module-qualified names, and optional predicates, as
 defined in <a href="#formal-syntax" class="auto internal xref">Section 4</a>.  The form of a given ypath is determined by its
 context.<a href="#section-3.1-1" class="pilcrow">¶</a></p>
 <div id="schema-paths">
@@ -1646,7 +1647,9 @@ identify any instance data.<a href="#section-3.1.1-1" class="pilcrow">¶</a></p>
 <ul class="normal">
 <li class="normal" id="section-3.1.1-2.1">
               <p id="section-3.1.1-2.1.1">Every schema node is addressable, including <code>choice</code> and <code>case</code> nodes, which
-do not appear in instance data.<a href="#section-3.1.1-2.1.1" class="pilcrow">¶</a></p>
+do not appear in instance data.  An action's <code>input</code> and <code>output</code> nodes are
+the exception: they are not addressable.  A node inside either one uses the
+<code>input::</code> or <code>output::</code> form (see <a href="#actions" class="auto internal xref">Section 3.14</a>).<a href="#section-3.1.1-2.1.1" class="pilcrow">¶</a></p>
 </li>
             <li class="normal" id="section-3.1.1-2.2">
               <p id="section-3.1.1-2.2.1">A list entry is named by listing each key name in its own square-bracket
@@ -1727,29 +1730,52 @@ other node is out of scope (see <a href="#out-of-scope" class="auto internal xre
         <h3 id="name-root-of-the-yang-path">
 <a href="#section-3.2" class="section-number selfRef">3.2. </a><a href="#name-root-of-the-yang-path" class="section-name selfRef">Root of the YANG Path</a>
         </h3>
-<p id="section-3.2-1">A ypath is always expressed from the root of the YANG data tree.  A specific
-application of a ypath <span class="bcp14">MAY</span> choose to split the ypath into a prefix and a sub-path.
-In that case, the prefix <span class="bcp14">MAY</span> be specified or inferred, depending on the
-application, but the prefix and the sub-path <span class="bcp14">MUST</span> be considered together when
-evaluating the path, from the root.<a href="#section-3.2-1" class="pilcrow">¶</a></p>
-<p id="section-3.2-2">Approach 1:<a href="#section-3.2-2" class="pilcrow">¶</a></p>
+<p id="section-3.2-1">A ypath is either an absolute path (<code>absolute-path</code>, starting with <code>/</code>) or a
+relative path (<code>relative-path</code>, omitting the leading <code>/</code>), as defined in
+<a href="#formal-syntax" class="auto internal xref">Section 4</a>.  A relative path is always paired with a prefix that <span class="bcp14">MAY</span> be
+specified explicitly (for example, in a protocol subscription) or obtained
+through context (for example, the location of a future YANG <code>must</code> or <code>when</code>
+statement in a YANG module), depending on the specific use-case.<a href="#section-3.2-1" class="pilcrow">¶</a></p>
+<p id="section-3.2-2">Either way, evaluation of the path <span class="bcp14">MUST</span> be from the root of the YANG data tree.
+When a prefix and a relative path are used, the two parts <span class="bcp14">MUST</span> be combined and
+evaluated together as one absolute path from the root.  A relative path can
+move back up the tree, because the prefix it is applied to has to be known,
+either explicitly or through context, before the path can be evaluated.<a href="#section-3.2-2" class="pilcrow">¶</a></p>
+<p id="section-3.2-3">Approach 1 (absolute path):<a href="#section-3.2-3" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-3.2-3.1">
-            <p id="section-3.2-3.1.1">Path: <code>/item1/item2/item3/item4</code><a href="#section-3.2-3.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-3.2-4.1">
+            <p id="section-3.2-4.1.1">Path: <code>/item1/item2/item3/item4</code><a href="#section-3.2-4.1.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
-<p id="section-3.2-4">Approach 2:<a href="#section-3.2-4" class="pilcrow">¶</a></p>
+<p id="section-3.2-5">Approach 2 (explicit prefix and relative path):<a href="#section-3.2-5" class="pilcrow">¶</a></p>
 <ul class="normal">
-<li class="normal" id="section-3.2-5.1">
-            <p id="section-3.2-5.1.1">Prefix: <code>/item1/item2</code><a href="#section-3.2-5.1.1" class="pilcrow">¶</a></p>
+<li class="normal" id="section-3.2-6.1">
+            <p id="section-3.2-6.1.1">Prefix: <code>/item1/item2</code><a href="#section-3.2-6.1.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-3.2-5.2">
-            <p id="section-3.2-5.2.1">Sub-path: <code>/item3/item4</code><a href="#section-3.2-5.2.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-3.2-6.2">
+            <p id="section-3.2-6.2.1">Relative path: <code>item3/item4</code><a href="#section-3.2-6.2.1" class="pilcrow">¶</a></p>
 </li>
-          <li class="normal" id="section-3.2-5.3">
-            <p id="section-3.2-5.3.1">(Yields) Path: <code>/item1/item2/item3/item4</code><a href="#section-3.2-5.3.1" class="pilcrow">¶</a></p>
+          <li class="normal" id="section-3.2-6.3">
+            <p id="section-3.2-6.3.1">(Yields) Path: <code>/item1/item2/item3/item4</code><a href="#section-3.2-6.3.1" class="pilcrow">¶</a></p>
 </li>
         </ul>
+<p id="section-3.2-7">Approach 3 (context prefix and relative path):<a href="#section-3.2-7" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-3.2-8.1">
+            <p id="section-3.2-8.1.1">Context prefix: <code>/item1/item2</code><a href="#section-3.2-8.1.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.2-8.2">
+            <p id="section-3.2-8.2.1">Relative path: <code>item3/item4</code><a href="#section-3.2-8.2.1" class="pilcrow">¶</a></p>
+</li>
+          <li class="normal" id="section-3.2-8.3">
+            <p id="section-3.2-8.3.1">(Yields) Path: <code>/item1/item2/item3/item4</code><a href="#section-3.2-8.3.1" class="pilcrow">¶</a></p>
+</li>
+        </ul>
+<p id="section-3.2-9">One hypothetical use of Approach 3 is in a future YANG <code>must</code> or <code>when</code>
+statement.  There the context prefix is known from the position of the
+statement in the schema model, so the statement needs to supply only the
+relative path.  This is an illustration of the mechanism, not a defined use:
+this document does not specify how <code>must</code> or <code>when</code> statements use ypath.<a href="#section-3.2-9" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="module-qualified-names">
@@ -2193,23 +2219,41 @@ annotations attached to nodes.<a href="#section-3.13-1" class="pilcrow">¶</a></
 <p id="section-3.14-2"><code>
 /example:mycontainer/do-something
 </code><a href="#section-3.14-2" class="pilcrow">¶</a></p>
-<p id="section-3.14-3">The action <code>input</code> and <code>output</code> nodes are not included in the path used to
-invoke the action.  Input parameters are supplied separately in the protocol or
+<p id="section-3.14-3">The path used to invoke the action does not include the action's <code>input</code> or
+<code>output</code> nodes.  Input parameters are supplied separately in the protocol or
 API operation that invokes the action.<a href="#section-3.14-3" class="pilcrow">¶</a></p>
-<p id="section-3.14-4"><strong>TODO: Consider how input/output paths should be displayed.  One solution is to
-add a new notation to show input and output.  This is needed as <code>input</code> and <code>output</code>
-fields to an <code>action</code> may have name collisions, for example, the <code>input</code> <code>name</code> and the
-<code>output</code> <code>name</code> which would appear as <code>/example:mycontainer/do-something/name</code> for both
-despite being distinctly separate fields.  A proposal might be the <code>::</code> notation
-to signify that the name before it specifies whether it is <code>input</code> or <code>output</code> with
-these being the only supported options, for example,</strong><a href="#section-3.14-4" class="pilcrow">¶</a></p>
-<p id="section-3.14-5"><code>
+<p id="section-3.14-4">The <code>input</code> and <code>output</code> nodes are not addressable.  A path <span class="bcp14">MUST NOT</span> name
+either node as a path segment.  Their contents are addressable.  A child of
+<code>input</code> and a child of <code>output</code> may have the same identifier, so the first
+segment names the side and then the child, separated by <code>::</code>.  The only words
+permitted before <code>::</code> are <code>input</code> and <code>output</code>, and they are case-sensitive.
+They are not module names, and they do not change the module name inherited
+along the path (see <a href="#module-qualified-names" class="auto internal xref">Section 3.3</a>).  For example, a <code>name</code> leaf
+that exists under both nodes is addressed as:<a href="#section-3.14-4" class="pilcrow">¶</a></p>
+<div class="lang-ypath sourcecode" id="section-3.14-5">
+<pre>
 /example:mycontainer/do-something/input::name
-</code>
-          <strong>and</strong>
-          <code>
 /example:mycontainer/do-something/output::name
-</code><a href="#section-3.14-5" class="pilcrow">¶</a></p>
+</pre><a href="#section-3.14-5" class="pilcrow">¶</a>
+</div>
+<p id="section-3.14-6">The <code>::</code> marker appears only on that first segment.  Later segments are
+ordinary path segments.  A node added under <code>input</code> or <code>output</code> by an augment
+carries the augmenting module's name after <code>::</code>.  A nested node uses the marker
+only once:<a href="#section-3.14-6" class="pilcrow">¶</a></p>
+<p id="section-3.14-7"><code>
+/example:mycontainer/do-something/input::parameters/name
+</code><a href="#section-3.14-7" class="pilcrow">¶</a></p>
+<p id="section-3.14-8">A list under <code>input</code> or <code>output</code> uses the schema-path key form, for example
+<code>input::item[name]</code>.  A path that uses this form is a schema path.<a href="#section-3.14-8" class="pilcrow">¶</a></p>
+<p id="section-3.14-9">A path that names the <code>input</code> or <code>output</code> node, or that identifies one of its
+descendants without the marker, is invalid:<a href="#section-3.14-9" class="pilcrow">¶</a></p>
+<div class="lang-ypath sourcecode" id="section-3.14-10">
+<pre>
+/example:mycontainer/do-something/input
+/example:mycontainer/do-something/output
+/example:mycontainer/do-something/name
+</pre><a href="#section-3.14-10" class="pilcrow">¶</a>
+</div>
 </section>
 </div>
 <div id="wildcards">
@@ -2458,11 +2502,18 @@ predicates use <code>node-identifier</code>, as in the <code>instance-identifier
 use <code>ypath-string</code>.<a href="#section-4-1" class="pilcrow">¶</a></p>
 <div class="breakable lang-abnf sourcecode" id="section-4-2">
 <pre>
-ypath = absolute-path
+ypath = absolute-path / relative-path
 
 absolute-path = 1*("/" path-step)
 
-path-step = node-identifier *predicate
+relative-path = path-step *("/" path-step)
+
+path-step = action-io-step / node-identifier *predicate
+
+action-io-step = action-io "::" node-identifier *predicate
+
+action-io = %s"input" / %s"output"
+             ; case-sensitive.  Not a module name.
 
 predicate = schema-predicate
           / instance-predicate
@@ -2540,12 +2591,19 @@ leaf-list-predicate = "[" *WSP "." *WSP "=" *WSP leaf-list-key-value
                       *WSP "]"
 </pre><a href="#section-4-2" class="pilcrow">¶</a>
 </div>
-<p id="section-4-3">A <code>selection-predicate</code> is syntactically identical to an <code>instance-predicate</code>.
+<p id="section-4-3">An <code>action-io-step</code> addresses a node inside an action's <code>input</code> or <code>output</code>
+node: the word <code>input</code> or <code>output</code>, then <code>::</code>, then a <code>node-identifier</code>.  The
+<code>input</code> and <code>output</code> nodes are not themselves path segments.  See <a href="#actions" class="auto internal xref">Section 3.14</a>.<a href="#section-4-3" class="pilcrow">¶</a></p>
+<p id="section-4-4">A <code>relative-path</code> omits the leading <code>/</code> and is paired with a prefix that is
+either specified explicitly or established by context (for example, a future
+YANG <code>must</code> or <code>when</code> statement).  It is combined with that prefix and
+evaluated from the root of the YANG data tree (see <a href="#root-of-the-yang-path" class="auto internal xref">Section 3.2</a>).<a href="#section-4-4" class="pilcrow">¶</a></p>
+<p id="section-4-5">A <code>selection-predicate</code> is syntactically identical to an <code>instance-predicate</code>.
 Filter-specific <code>key-value</code> forms (wildcards, regular expressions, and key
 value sets) are defined in <a href="#wildcards" class="auto internal xref">Section 3.15</a>, <a href="#regular-expressions" class="auto internal xref">Section 3.16</a>, and
 <a href="#key-value-sets" class="auto internal xref">Section 3.17</a>.  Literal key values remain valid in selection paths.  A <code>leaf-list-predicate</code> uses <code>leaf-list-key-value</code>, which
 permits only <code>ypath-string</code> or <code>unquoted-value</code>; filter extensions <span class="bcp14">MUST NOT</span>
-be used in leaf-list predicates.<a href="#section-4-3" class="pilcrow">¶</a></p>
+be used in leaf-list predicates.<a href="#section-4-5" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="conformance">
@@ -2567,11 +2625,13 @@ that returns the current context path) <span class="bcp14">MUST</span>:<a href="
             <p id="section-5.1-2.1.1">generate paths that conform to the grammar in <a href="#formal-syntax" class="auto internal xref">Section 4</a>;<a href="#section-5.1-2.1.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-5.1-2.2">
-            <p id="section-5.1-2.2.1">use a leading <code>/</code> on every path;<a href="#section-5.1-2.2.1" class="pilcrow">¶</a></p>
+            <p id="section-5.1-2.2.1">use a leading <code>/</code> on every absolute path (a <code>relative-path</code> omits the
+leading <code>/</code> and <span class="bcp14">MUST</span> only be used where a context prefix is established);<a href="#section-5.1-2.2.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-5.1-2.3">
-            <p id="section-5.1-2.3.1">include a module name on the first path segment unless a specification
-defines a default module for the context; and<a href="#section-5.1-2.3.1" class="pilcrow">¶</a></p>
+            <p id="section-5.1-2.3.1">include a module name on the first path segment of an absolute path unless a
+specification defines a default module for the context (a <code>relative-path</code>
+inherits the module name from its context prefix unless overridden); and<a href="#section-5.1-2.3.1" class="pilcrow">¶</a></p>
 </li>
           <li class="normal" id="section-5.1-2.4">
             <p id="section-5.1-2.4.1">use schema predicates for schema paths and value predicates for instance
@@ -2612,7 +2672,9 @@ wildcard <code>*</code>, a <code>regex-value</code>, or a <code>key-value-set</c
         </h3>
 <p id="section-5.3-1">An implementation that walks a YANG schema and returns ypaths <span class="bcp14">MUST</span> return
 schema paths with list key names in bracket pairs and <span class="bcp14">MUST NOT</span> return paths
-that address list keys as child node segments.<a href="#section-5.3-1" class="pilcrow">¶</a></p>
+that address list keys as child node segments.  It <span class="bcp14">MUST NOT</span> return a path to
+an action's <code>input</code> or <code>output</code> node.  A node inside either one <span class="bcp14">MUST</span> use the
+<code>input::</code> or <code>output::</code> form (see <a href="#actions" class="auto internal xref">Section 3.14</a>).<a href="#section-5.3-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 </section>
