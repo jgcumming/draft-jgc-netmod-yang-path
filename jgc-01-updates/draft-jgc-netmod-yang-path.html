@@ -1615,6 +1615,13 @@ selection based on any other node value is out of scope (see <a href="#out-of-sc
 example <code>[name="eth0"]</code>, including the <code>r"..."</code> form used for regular
 expressions (see <a href="#regular-expressions" class="auto internal xref">Section 3.16</a>).  The single quotation mark character
 has no syntactic role in a ypath.<a href="#section-3-3" class="pilcrow">¶</a></p>
+<p id="section-3-4">Within a double-quoted string, <code>\"</code> represents a double quote character and
+<code>\\</code> represents a backslash.  A Unicode code point <span class="bcp14">MAY</span> also be written as
+<code>\uXXXX</code> or <code>\UXXXXXXXX</code>, where each X is a hexadecimal digit.  A code point
+written as an escape <span class="bcp14">MUST</span> be a Unicode scalar value; the surrogate code points
+U+D800 through U+DFFF <span class="bcp14">MUST NOT</span> be written as escapes.  These escapes apply to key
+values, set members, leaf-list values, and regular expression patterns.  Escapes
+are resolved when the path is parsed.<a href="#section-3-4" class="pilcrow">¶</a></p>
 <div id="path-types">
 <section id="section-3.1">
         <h3 id="name-path-types">
@@ -2073,7 +2080,9 @@ brackets.  For example:<a href="#section-3.11.2-1" class="pilcrow">¶</a></p>
 <p id="section-3.11.2-7">Key values <span class="bcp14">MUST</span> use the lexical representation defined in <span>[<a href="#RFC7950" class="cite xref">RFC7950</a>]</span> for the
 YANG type of the key.  A key value whose lexical representation is an integer,
 <code>decimal64</code>, or boolean (see <span>[<a href="#RFC7950" class="cite xref">RFC7950</a>]</span> Sections 9.2.1, 9.3.1, and 9.5.1) <span class="bcp14">MUST NOT</span> be quoted.  All other key values, including strings, enumerations,
-identityrefs, and binary values, <span class="bcp14">MUST</span> be enclosed in double quotes.  For a key
+identityrefs, and binary values, <span class="bcp14">MUST</span> be enclosed in double quotes.  Within the quotes, the escapes described in
+<a href="#format-definition" class="auto internal xref">Section 3</a> apply; for example, <code>[name="caf\u00E9"]</code> and
+<code>[name="cafe\u0301"]</code>.  For a key
 of union type, the quoting used selects the member type: an unquoted value is
 treated as an integer, <code>decimal64</code>, or boolean member type, and a quoted value
 is treated as a string or other member type (see <span>[<a href="#RFC7950" class="cite xref">RFC7950</a>]</span> Section 9.12).  If a
@@ -2151,7 +2160,7 @@ references in keyless lists are not supported.</strong><a href="#section-3.11.3-
 </code><a href="#section-3.12-4" class="pilcrow">¶</a></p>
 <p id="section-3.12-5">An instance path that references the leaf-list node without selecting a
 particular entry names the leaf-list node without a predicate.<a href="#section-3.12-5" class="pilcrow">¶</a></p>
-<p id="section-3.12-6">A <code>leaf-list-predicate</code> accepts a literal value only (<code>quoted-string</code> or
+<p id="section-3.12-6">A <code>leaf-list-predicate</code> accepts a literal value only (<code>ypath-string</code> or
 <code>unquoted-value</code>).  The value follows the quoting rules in
 <a href="#lists-in-instance-data" class="auto internal xref">Section 3.11.2</a>, applied to the leaf-list's YANG type.  Wildcards,
 regular expressions, and key value sets <span class="bcp14">MUST NOT</span> be used in leaf-list
@@ -2230,7 +2239,7 @@ option <span class="bcp14">MAY</span> be chosen for each key.  For example:<a hr
 <pre>
 /module:list[key1=*][key2=*]
 /module:list[key1="foo"][key2=*]
-/module:list[key1=r"^a.*"][key2={"x", "y"}]
+/module:list[key1=r"a.*"][key2={"x", "y"}]
 </pre><a href="#section-3.15-7" class="pilcrow">¶</a>
 </div>
 </section>
@@ -2248,15 +2257,16 @@ a single known node.<a href="#section-3.16-1" class="pilcrow">¶</a></p>
 the regular expression body enclosed in double quotes.  For example, to select
 the <code>description</code> leaf on all interfaces whose name begins with <code>a</code> or <code>A</code>:<a href="#section-3.16-2" class="pilcrow">¶</a></p>
 <p id="section-3.16-3"><code>
-/ietf-interfaces:interfaces/interface[name=r"^[aA].*"]/description
+/ietf-interfaces:interfaces/interface[name=r"[aA].*"]/description
 </code><a href="#section-3.16-3" class="pilcrow">¶</a></p>
 <p id="section-3.16-4">The <code>r</code> prefix distinguishes a regular expression from a literal string value.
-The pattern is matched against the string representation of the list key value
-in the data encoding used by the implementation (for example, the JSON
-encoding defined in <span>[<a href="#RFC7951" class="cite xref">RFC7951</a>]</span>).  For numeric and boolean key values, the pattern
-is instead matched against the canonical form of the value: Section 9.2.2 of
-<span>[<a href="#RFC7950" class="cite xref">RFC7950</a>]</span> for integers, Section 9.3.2 for <code>decimal64</code>, and the lowercase <code>true</code>
-or <code>false</code> for booleans.<a href="#section-3.16-4" class="pilcrow">¶</a></p>
+The pattern is matched against the decoded Unicode character string of the list
+key value (not its wire encoding, such as JSON escape sequences in <span>[<a href="#RFC7951" class="cite xref">RFC7951</a>]</span>).
+For numeric and boolean key values, the pattern is matched against the canonical
+form of the value: Section 9.2.2 of <span>[<a href="#RFC7950" class="cite xref">RFC7950</a>]</span> for integers, Section 9.3.2 for
+<code>decimal64</code>, and the lowercase <code>true</code> or <code>false</code> for booleans.  As defined in
+<span>[<a href="#RFC9485" class="cite xref">RFC9485</a>]</span>, matching is implicitly anchored to the entire key value; <code>^</code> and
+<code>$</code> are treated as literal characters, not anchors.<a href="#section-3.16-4" class="pilcrow">¶</a></p>
 <p id="section-3.16-5">Regular expression key values <span class="bcp14">MUST</span> use the <code>r"..."</code> form.  A double-quoted
 string without the <code>r</code> prefix is always a literal value and <span class="bcp14">MUST NOT</span> be
 interpreted as a regular expression.<a href="#section-3.16-5" class="pilcrow">¶</a></p>
@@ -2265,10 +2275,43 @@ interpreted as a regular expression.<a href="#section-3.16-5" class="pilcrow">¶
           <h4 id="name-regular-expression-dialect">
 <a href="#section-3.16.1" class="section-number selfRef">3.16.1. </a><a href="#name-regular-expression-dialect" class="section-name selfRef">Regular Expression Dialect</a>
           </h4>
-<p id="section-3.16.1-1">The regular expression dialect <span class="bcp14">MUST</span> be POSIX Extended Regular Expressions (ERE)
-as defined in Section 9.3.6 of IEEE Std 1003.1-2008.  Implementations <span class="bcp14">MAY</span>
-support additional regular expression dialects only if the enclosing
-specification or API documents the dialect in use.<a href="#section-3.16.1-1" class="pilcrow">¶</a></p>
+<p id="section-3.16.1-1">The regular expression dialect <span class="bcp14">MUST</span> be I-Regexp as defined in <span>[<a href="#RFC9485" class="cite xref">RFC9485</a>]</span>.
+Both the pattern and the matched key value are sequences of Unicode scalar
+values (typically encoded as UTF-8 for interchange), and no Unicode
+normalization is performed.<a href="#section-3.16.1-1" class="pilcrow">¶</a></p>
+<p id="section-3.16.1-2">I-Regexp omits some features that authors might expect:<a href="#section-3.16.1-2" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-3.16.1-3.1">
+              <p id="section-3.16.1-3.1.1">There are no multi-character escapes (<code>\d</code>, <code>\w</code>, <code>\s</code>) and no POSIX character
+classes (<code>[[:digit:]]</code>).  Authors need to write explicit ranges or Unicode
+properties instead, for example <code>[0-9]</code> or <code>\p{Nd}</code>.<a href="#section-3.16.1-3.1.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="normal" id="section-3.16.1-3.2">
+              <p id="section-3.16.1-3.2.1"><code>.</code> excludes CR and LF, so it is equivalent to <code>[^\n\r]</code>.  It matches a single
+Unicode scalar value, not a byte and not a grapheme cluster.<a href="#section-3.16.1-3.2.1" class="pilcrow">¶</a></p>
+</li>
+          </ul>
+<p id="section-3.16.1-4">Because of the escaping rules in the Escaping section below, the backslashes in
+these patterns are doubled inside a ypath.  For example, <code>[^\n\r]</code> is written
+<code>r"[^\\n\\r]"</code>, and <code>\p{Nd}</code> is written <code>r"\\p{Nd}"</code>.<a href="#section-3.16.1-4" class="pilcrow">¶</a></p>
+<p id="section-3.16.1-5">For example, the letter e with acute accent (LATIN SMALL LETTER E WITH ACUTE,
+U+00E9) can appear in a key value as the rendered character, or with the escape
+<code>\u00E9</code>.  These are the same key value:<a href="#section-3.16.1-5" class="pilcrow">¶</a></p>
+<ul class="normal">
+<li class="normal" id="section-3.16.1-6.1">
+              <p id="section-3.16.1-6.1.1"><code>/example:items/item[name="café"]</code> (rendered character)<a href="#section-3.16.1-6.1.1" class="pilcrow">¶</a></p>
+</li>
+            <li class="normal" id="section-3.16.1-6.2">
+              <p id="section-3.16.1-6.2.1"><code>/example:items/item[name="caf\u00E9"]</code> (escape)<a href="#section-3.16.1-6.2.1" class="pilcrow">¶</a></p>
+</li>
+          </ul>
+<p id="section-3.16.1-7">The decomposed form, the letter e (U+0065) followed by COMBINING ACUTE ACCENT
+(U+0301), is written <code>[name="cafe\u0301"]</code>.  It is a different key value from
+the one above, and the draft does not normalize between the two.<a href="#section-3.16.1-7" class="pilcrow">¶</a></p>
+<p id="section-3.16.1-8">The pattern <code>r"caf."</code> matches the key value containing U+00E9, but not the key
+value containing <code>e</code> followed by U+0301, because <code>.</code> matches exactly one scalar
+value and the pattern must match the entire key value.  The pattern <code>r"caf.+"</code>
+matches both.<a href="#section-3.16.1-8" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="escaping">
@@ -2276,11 +2319,10 @@ specification or API documents the dialect in use.<a href="#section-3.16.1-1" cl
           <h4 id="name-escaping">
 <a href="#section-3.16.2" class="section-number selfRef">3.16.2. </a><a href="#name-escaping" class="section-name selfRef">Escaping</a>
           </h4>
-<p id="section-3.16.2-1">Within the double-quoted pattern, a double quote character is escaped as <code>\"</code>
-and a backslash is escaped as <code>\\</code>.  All other characters are treated
-literally.<a href="#section-3.16.2-1" class="pilcrow">¶</a></p>
-<p id="section-3.16.2-2"><strong>TODO: Consider UTF-8 characters and if they need a special mention or special
-handling</strong><a href="#section-3.16.2-2" class="pilcrow">¶</a></p>
+<p id="section-3.16.2-1">The escapes defined in <a href="#format-definition" class="auto internal xref">Section 3</a> apply to the pattern.  Escapes are
+resolved when the path is parsed, before the pattern is matched as I-Regexp.  A
+backslash that I-Regexp needs (for example, in <code>\.</code>) is therefore written <code>\\</code>
+in the path, as in <code>r"192\\.0\\.2\\..*"</code>.<a href="#section-3.16.2-1" class="pilcrow">¶</a></p>
 </section>
 </div>
 <div id="multi-key-lists">
@@ -2292,7 +2334,7 @@ handling</strong><a href="#section-3.16.2-2" class="pilcrow">¶</a></p>
 value sets, or other regular expressions in different key predicates of the same
 list entry.  For example:<a href="#section-3.16.3-1" class="pilcrow">¶</a></p>
 <p id="section-3.16.3-2"><code>
-/module:routes/route[ip-prefix=r"^192\\.0\\.2\\."][route-type="unicast"]
+/module:routes/route[ip-prefix=r"192\\.0\\.2\\..*"][route-type="unicast"]
 </code><a href="#section-3.16.3-2" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -2340,7 +2382,7 @@ example:<a href="#section-3.17.1-1" class="pilcrow">¶</a></p>
 <div class="lang-ypath sourcecode" id="section-3.17.1-2">
 <pre>
 /ietf-interfaces:interfaces/interface[name={"ethernet1", "ethernet3"}]/description
-/ietf-interfaces:interfaces/interface[name={"Loopback0", r"^eth.8"}]
+/ietf-interfaces:interfaces/interface[name={"Loopback0", r"eth.*"}]
 /module:items/item[id={1, 2, 3}]
 /module:items/item[name={"foo", "bar"}]
 </pre><a href="#section-3.17.1-2" class="pilcrow">¶</a>
@@ -2403,13 +2445,13 @@ with a value of <code>ipv4</code>, the corresponding JSON based on <span>[<a hre
 <a href="#section-4" class="section-number selfRef">4. </a><a href="#name-formal-syntax" class="section-name selfRef">Formal Syntax</a>
       </h2>
 <p id="section-4-1">The grammar below uses ABNF as defined in <span>[<a href="#RFC7950" class="cite xref">RFC7950</a>]</span>, Section 14.  The rules
-<code>identifier</code>, <code>node-identifier</code>, <code>quoted-string</code>, <code>WSP</code>, <code>DQUOTE</code>, and
+<code>identifier</code>, <code>node-identifier</code>, <code>WSP</code>, <code>DQUOTE</code>, and
 <code>DIGIT</code> are used as defined there.  Path segments and key names in
 predicates use <code>node-identifier</code>, as in the <code>instance-identifier</code> type in
 <span>[<a href="#RFC7950" class="cite xref">RFC7950</a>]</span>, and <span class="bcp14">MAY</span> include a module prefix (for example,
 <code>/prefix:node</code> or <code>[prefix:key="value"]</code>).  An <code>unquoted-value</code> is an integer,
 <code>decimal64</code>, or boolean key value (see <a href="#lists-in-instance-data" class="auto internal xref">Section 3.11.2</a>); all other key values
-use <code>quoted-string</code>.<a href="#section-4-1" class="pilcrow">¶</a></p>
+use <code>ypath-string</code>.<a href="#section-4-1" class="pilcrow">¶</a></p>
 <div class="breakable lang-abnf sourcecode" id="section-4-2">
 <pre>
 ypath = absolute-path
@@ -2436,7 +2478,7 @@ key-name = node-identifier
 
 key-predicate-expr = key-name *WSP "=" *WSP key-value
 
-key-value = quoted-string
+key-value = ypath-string
           / unquoted-value
           / wildcard
           / regex-value
@@ -2447,7 +2489,7 @@ key-value-set = "{" *WSP set-member
 
 set-separator = *WSP "," *WSP
 
-set-member = quoted-string / unquoted-value / regex-value
+set-member = ypath-string / unquoted-value / regex-value
 
 boolean-value = %s"true" / %s"false"
 
@@ -2457,19 +2499,23 @@ unquoted-value = boolean-value / numeric-value
 
 wildcard = "*"
 
-regex-value = "r" DQUOTE *regex-char DQUOTE
+ypath-string = DQUOTE *string-char DQUOTE
 
-regex-char = escaped-quote / escaped-backslash / unescaped-char
+string-char = escaped-quote / escaped-backslash / unicode-escape / unescaped-char
+
+regex-value = "r" ypath-string
 
 escaped-quote = "\" DQUOTE
 
 escaped-backslash = "\" "\"
 
-unescaped-char = %x00-21 / %x23-5B / %x5D-FF
-                 ; any character except DQUOTE (0x22) and
-                   backslash (0x5C)
+unicode-escape = %s"\u" 4HEXDIG / %s"\U" 8HEXDIG
 
-leaf-list-key-value = quoted-string / unquoted-value
+unescaped-char = %x00-21 / %x23-5B / %x5D-D7FF / %xE000-10FFFF
+                 ; any Unicode scalar value except DQUOTE (0x22)
+                 ; and backslash (0x5C)
+
+leaf-list-key-value = ypath-string / unquoted-value
 
 leaf-list-predicate = "[" *WSP "." *WSP "=" *WSP leaf-list-key-value
                       *WSP "]"
@@ -2479,7 +2525,7 @@ leaf-list-predicate = "[" *WSP "." *WSP "=" *WSP leaf-list-key-value
 Filter-specific <code>key-value</code> forms (wildcards, regular expressions, and key
 value sets) are defined in <a href="#wildcards" class="auto internal xref">Section 3.15</a>, <a href="#regular-expressions" class="auto internal xref">Section 3.16</a>, and
 <a href="#key-value-sets" class="auto internal xref">Section 3.17</a>.  Literal key values remain valid in selection paths.  A <code>leaf-list-predicate</code> uses <code>leaf-list-key-value</code>, which
-permits only <code>quoted-string</code> or <code>unquoted-value</code>; filter extensions <span class="bcp14">MUST NOT</span>
+permits only <code>ypath-string</code> or <code>unquoted-value</code>; filter extensions <span class="bcp14">MUST NOT</span>
 be used in leaf-list predicates.<a href="#section-4-3" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -2583,7 +2629,7 @@ appropriate NETCONF filter payload.<a href="#section-6.1-3" class="pilcrow">¶</
 subset of list entries.  For example, to retrieve the <code>description</code> leaf for
 all interfaces whose name starts with <code>a</code> or <code>A</code>:<a href="#section-6.2-1" class="pilcrow">¶</a></p>
 <p id="section-6.2-2"><code>
-/ietf-interfaces:interfaces/interface[name=r"^[aA].*"]/description
+/ietf-interfaces:interfaces/interface[name=r"[aA].*"]/description
 </code><a href="#section-6.2-2" class="pilcrow">¶</a></p>
 <p id="section-6.2-3">An implementation evaluates the regular expression against each candidate list
 key value and includes matching entries in the result set.<a href="#section-6.2-3" class="pilcrow">¶</a></p>
@@ -2672,8 +2718,8 @@ number of members in a key value set.<a href="#section-7.2-1" class="pilcrow">¶
 <p id="section-7.2-2">Regular expression evaluation can be subject to excessive resource consumption
 (including regular expression denial of service) if arbitrary patterns are
 accepted from untrusted input.  Implementations <span class="bcp14">SHOULD</span> enforce limits on
-evaluation time and <span class="bcp14">SHOULD</span> reject patterns that are not valid POSIX ERE
-expressions.  Specifications that expose regular expression selection paths to
+evaluation time and <span class="bcp14">SHOULD</span> reject patterns that are not valid I-Regexp
+expressions <span>[<a href="#RFC9485" class="cite xref">RFC9485</a>]</span>.  Specifications that expose regular expression selection paths to
 untrusted clients <span class="bcp14">SHOULD</span> document these limits.<a href="#section-7.2-2" class="pilcrow">¶</a></p>
 </section>
 </div>
@@ -2746,8 +2792,12 @@ registration.<a href="#section-8-1" class="pilcrow">¶</a></p>
 <span class="refAuthor">Bjorklund, M., Ed.</span>, <span class="refTitle">"The YANG 1.1 Data Modeling Language"</span>, <span class="seriesInfo">RFC 7950</span>, <span class="seriesInfo">DOI 10.17487/RFC7950</span>, <time datetime="2016-08" class="refDate">August 2016</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc7950">https://www.rfc-editor.org/rfc/rfc7950</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 <dt id="RFC8174">[RFC8174]</dt>
-      <dd>
+        <dd>
 <span class="refAuthor">Leiba, B.</span>, <span class="refTitle">"Ambiguity of Uppercase vs Lowercase in RFC 2119 Key Words"</span>, <span class="seriesInfo">BCP 14</span>, <span class="seriesInfo">RFC 8174</span>, <span class="seriesInfo">DOI 10.17487/RFC8174</span>, <time datetime="2017-05" class="refDate">May 2017</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc8174">https://www.rfc-editor.org/rfc/rfc8174</a>&gt;</span>. </dd>
+<dd class="break"></dd>
+<dt id="RFC9485">[RFC9485]</dt>
+      <dd>
+<span class="refAuthor">Bormann, C.</span> and <span class="refAuthor">T. Bray</span>, <span class="refTitle">"I-Regexp: An Interoperable Regular Expression Format"</span>, <span class="seriesInfo">RFC 9485</span>, <span class="seriesInfo">DOI 10.17487/RFC9485</span>, <time datetime="2023-10" class="refDate">October 2023</time>, <span>&lt;<a href="https://www.rfc-editor.org/rfc/rfc9485">https://www.rfc-editor.org/rfc/rfc9485</a>&gt;</span>. </dd>
 <dd class="break"></dd>
 </dl>
 </section>
