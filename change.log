@@ -3,6 +3,31 @@ Change log
 
 Covers changes to the IETF draft only (draft-jgc-netmod-yang-path.md and formal-syntax.abnf). Newest entries first.
 
+2026-12-09 14:48 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Regular Expression Dialect: added two bullets on what I-Regexp omits. There are no multi-character escapes (\d, \w, \s) and no POSIX character classes, so authors write explicit ranges or Unicode properties such as [0-9] or \p{Nd}. The dot excludes CR and LF (equivalent to [^\n\r]) and matches one Unicode scalar value, not a byte or a grapheme cluster. Added a note that the backslashes in these patterns are doubled inside a ypath, with examples.
+
+2026-12-09 14:43 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md, formal-syntax.abnf
+- Quoting: added \uXXXX and \UXXXXXXXX escapes for Unicode code points in double-quoted strings. The escapes apply to key values, set members, leaf-list values, and regular expression patterns. Surrogate code points (U+D800 through U+DFFF) MUST NOT be written as escapes. Escapes are resolved when the path is parsed, before I-Regexp matching.
+- Lists in Instance Data: noted that the escapes apply within quotes, with the examples [name="caf\u00E9"] and [name="cafe\u0301"].
+- Formal syntax (formal-syntax.abnf): new rules ypath-string, string-char, and unicode-escape. key-value, set-member, and leaf-list-key-value use ypath-string instead of quoted-string. regex-value is now "r" followed by ypath-string. The prose and Leaf Lists text refer to ypath-string.
+- Formal syntax (formal-syntax.abnf): the comment continuation line of unescaped-char was not prefixed with a semicolon; corrected.
+- Regular Expressions, Escaping: the pattern escapes are the ones defined in Format Definition. A backslash needed by I-Regexp is written \\ in the path.
+
+2026-12-09 14:41 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Regular Expressions, example: rewritten to show the rendered character, the \u00E9 escape, and the decomposed form (U+0065 followed by U+0301) with the UTF-8 bytes of U+00E9.
+
+2026-12-09 14:39 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Regular Expressions: added a non-normative example of a precomposed and decomposed key value, with r"caf." and r"caf.+".
+
+2026-12-09 14:35 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md, formal-syntax.abnf
+- Regular Expression Dialect: switched from POSIX ERE to I-Regexp (RFC 9485), added RFC9485 as a normative reference. Matching is against decoded Unicode scalar values with no normalization. Patterns are implicitly anchored, and ^ and $ are literal characters. Updated the regex examples to match, and Security Considerations now asks implementations to reject patterns that are not valid I-Regexp.
+- Formal syntax (formal-syntax.abnf): unescaped-char covers Unicode scalar values (%x00-D7FF and %xE000-10FFFF) instead of %x00-FF.
+
 2026-12-09 14:12 (UTC-5)
 - Files: draft-jgc-netmod-yang-path.md, formal-syntax.abnf
 - Key Value Sets: removed the rule that a key value set MUST NOT be used with a regular expression for the same key. A set now matches a list entry when the key value matches any member, and members may be literal values or regular expressions.

@@ -38,6 +38,7 @@ author:
 normative:
 
   RFC7950:
+  RFC9485:
 
 informative:
 
@@ -223,6 +224,14 @@ All quoting in a ypath uses the double quotation mark character (`"`), for
 example `[name="eth0"]`, including the `r"..."` form used for regular
 expressions (see {{regular-expressions}}).  The single quotation mark character
 has no syntactic role in a ypath.
+
+Within a double-quoted string, `\"` represents a double quote character and
+`\\` represents a backslash.  A Unicode code point MAY also be written as
+`\uXXXX` or `\UXXXXXXXX`, where each X is a hexadecimal digit.  A code point
+written as an escape MUST be a Unicode scalar value; the surrogate code points
+U+D800 through U+DFFF MUST NOT be written as escapes.  These escapes apply to key
+values, set members, leaf-list values, and regular expression patterns.  Escapes
+are resolved when the path is parsed.
 
 ## Path Types
 
@@ -623,7 +632,9 @@ Key values MUST use the lexical representation defined in {{RFC7950}} for the
 YANG type of the key.  A key value whose lexical representation is an integer,
 `decimal64`, or boolean (see {{RFC7950}} Sections 9.2.1, 9.3.1, and 9.5.1) MUST
 NOT be quoted.  All other key values, including strings, enumerations,
-identityrefs, and binary values, MUST be enclosed in double quotes.  For a key
+identityrefs, and binary values, MUST be enclosed in double quotes.  Within the quotes, the escapes described in
+{{format-definition}} apply; for example, `[name="caf\u00E9"]` and
+`[name="cafe\u0301"]`.  For a key
 of union type, the quoting used selects the member type: an unquoted value is
 treated as an integer, `decimal64`, or boolean member type, and a quoted value
 is treated as a string or other member type (see {{RFC7950}} Section 9.12).  If a
@@ -704,7 +715,7 @@ An instance path to a specific leaf-list entry uses the same predicate form as
 An instance path that references the leaf-list node without selecting a
 particular entry names the leaf-list node without a predicate.
 
-A `leaf-list-predicate` accepts a literal value only (`quoted-string` or
+A `leaf-list-predicate` accepts a literal value only (`ypath-string` or
 `unquoted-value`).  The value follows the quoting rules in
 {{lists-in-instance-data}}, applied to the leaf-list's YANG type.  Wildcards,
 regular expressions, and key value sets MUST NOT be used in leaf-list
@@ -779,7 +790,7 @@ option MAY be chosen for each key.  For example:
 ~~~~ ypath
 /module:list[key1=*][key2=*]
 /module:list[key1="foo"][key2=*]
-/module:list[key1=r"^a.*"][key2={"x", "y"}]
+/module:list[key1=r"a.*"][key2={"x", "y"}]
 ~~~~
 
 ## Regular Expressions {#regular-expressions}
@@ -794,16 +805,17 @@ the regular expression body enclosed in double quotes.  For example, to select
 the `description` leaf on all interfaces whose name begins with `a` or `A`:
 
 ```
-/ietf-interfaces:interfaces/interface[name=r"^[aA].*"]/description
+/ietf-interfaces:interfaces/interface[name=r"[aA].*"]/description
 ```
 
 The `r` prefix distinguishes a regular expression from a literal string value.
-The pattern is matched against the string representation of the list key value
-in the data encoding used by the implementation (for example, the JSON
-encoding defined in {{RFC7951}}).  For numeric and boolean key values, the pattern
-is instead matched against the canonical form of the value: Section 9.2.2 of
-{{RFC7950}} for integers, Section 9.3.2 for `decimal64`, and the lowercase `true`
-or `false` for booleans.
+The pattern is matched against the decoded Unicode character string of the list
+key value (not its wire encoding, such as JSON escape sequences in {{RFC7951}}).
+For numeric and boolean key values, the pattern is matched against the canonical
+form of the value: Section 9.2.2 of {{RFC7950}} for integers, Section 9.3.2 for
+`decimal64`, and the lowercase `true` or `false` for booleans.  As defined in
+{{RFC9485}}, matching is implicitly anchored to the entire key value; `^` and
+`$` are treated as literal characters, not anchors.
 
 Regular expression key values MUST use the `r"..."` form.  A double-quoted
 string without the `r` prefix is always a literal value and MUST NOT be
@@ -811,19 +823,45 @@ interpreted as a regular expression.
 
 ### Regular Expression Dialect
 
-The regular expression dialect MUST be POSIX Extended Regular Expressions (ERE)
-as defined in Section 9.3.6 of IEEE Std 1003.1-2008.  Implementations MAY
-support additional regular expression dialects only if the enclosing
-specification or API documents the dialect in use.
+The regular expression dialect MUST be I-Regexp as defined in {{RFC9485}}.
+Both the pattern and the matched key value are sequences of Unicode scalar
+values (typically encoded as UTF-8 for interchange), and no Unicode
+normalization is performed.
+
+I-Regexp omits some features that authors might expect:
+
+* There are no multi-character escapes (`\d`, `\w`, `\s`) and no POSIX character
+  classes (`[[:digit:]]`).  Authors need to write explicit ranges or Unicode
+  properties instead, for example `[0-9]` or `\p{Nd}`.
+* `.` excludes CR and LF, so it is equivalent to `[^\n\r]`.  It matches a single
+  Unicode scalar value, not a byte and not a grapheme cluster.
+
+Because of the escaping rules in the Escaping section below, the backslashes in
+these patterns are doubled inside a ypath.  For example, `[^\n\r]` is written
+`r"[^\\n\\r]"`, and `\p{Nd}` is written `r"\\p{Nd}"`.
+
+For example, the letter e with acute accent (LATIN SMALL LETTER E WITH ACUTE,
+U+00E9) can appear in a key value as the rendered character, or with the escape
+`\u00E9`.  These are the same key value:
+
+* `/example:items/item[name="café"]` (rendered character)
+* `/example:items/item[name="caf\u00E9"]` (escape)
+
+The decomposed form, the letter e (U+0065) followed by COMBINING ACUTE ACCENT
+(U+0301), is written `[name="cafe\u0301"]`.  It is a different key value from
+the one above, and the draft does not normalize between the two.
+
+The pattern `r"caf."` matches the key value containing U+00E9, but not the key
+value containing `e` followed by U+0301, because `.` matches exactly one scalar
+value and the pattern must match the entire key value.  The pattern `r"caf.+"`
+matches both.
 
 ### Escaping
 
-Within the double-quoted pattern, a double quote character is escaped as `\"`
-and a backslash is escaped as `\\`.  All other characters are treated
-literally.
-
-**TODO: Consider UTF-8 characters and if they need a special mention or special
-handling**
+The escapes defined in {{format-definition}} apply to the pattern.  Escapes are
+resolved when the path is parsed, before the pattern is matched as I-Regexp.  A
+backslash that I-Regexp needs (for example, in `\.`) is therefore written `\\`
+in the path, as in `r"192\\.0\\.2\\..*"`.
 
 ### Multi-Key Lists
 
@@ -832,7 +870,7 @@ value sets, or other regular expressions in different key predicates of the same
 list entry.  For example:
 
 ```
-/module:routes/route[ip-prefix=r"^192\\.0\\.2\\."][route-type="unicast"]
+/module:routes/route[ip-prefix=r"192\\.0\\.2\\..*"][route-type="unicast"]
 ```
 
 ### Leaf Lists
@@ -871,7 +909,7 @@ example:
 
 ~~~~ ypath
 /ietf-interfaces:interfaces/interface[name={"ethernet1", "ethernet3"}]/description
-/ietf-interfaces:interfaces/interface[name={"Loopback0", r"^eth.8"}]
+/ietf-interfaces:interfaces/interface[name={"Loopback0", r"eth.*"}]
 /module:items/item[id={1, 2, 3}]
 /module:items/item[name={"foo", "bar"}]
 ~~~~
@@ -916,13 +954,13 @@ with a value of `ipv4`, the corresponding JSON based on {{RFC7951}} is:
 # Formal Syntax {#formal-syntax}
 
 The grammar below uses ABNF as defined in {{RFC7950}}, Section 14.  The rules
-`identifier`, `node-identifier`, `quoted-string`, `WSP`, `DQUOTE`, and
+`identifier`, `node-identifier`, `WSP`, `DQUOTE`, and
 `DIGIT` are used as defined there.  Path segments and key names in
 predicates use `node-identifier`, as in the `instance-identifier` type in
 {{RFC7950}}, and MAY include a module prefix (for example,
 `/prefix:node` or `[prefix:key="value"]`).  An `unquoted-value` is an integer,
 `decimal64`, or boolean key value (see {{lists-in-instance-data}}); all other key values
-use `quoted-string`.
+use `ypath-string`.
 
 ~~~~ abnf
 {::include formal-syntax.abnf}
@@ -932,7 +970,7 @@ A `selection-predicate` is syntactically identical to an `instance-predicate`.
 Filter-specific `key-value` forms (wildcards, regular expressions, and key
 value sets) are defined in {{wildcards}}, {{regular-expressions}}, and
 {{key-value-sets}}.  Literal key values remain valid in selection paths.  A `leaf-list-predicate` uses `leaf-list-key-value`, which
-permits only `quoted-string` or `unquoted-value`; filter extensions MUST NOT
+permits only `ypath-string` or `unquoted-value`; filter extensions MUST NOT
 be used in leaf-list predicates.
 
 # Conformance {#conformance}
@@ -999,7 +1037,7 @@ subset of list entries.  For example, to retrieve the `description` leaf for
 all interfaces whose name starts with `a` or `A`:
 
 ```
-/ietf-interfaces:interfaces/interface[name=r"^[aA].*"]/description
+/ietf-interfaces:interfaces/interface[name=r"[aA].*"]/description
 ```
 
 An implementation evaluates the regular expression against each candidate list
@@ -1073,8 +1111,8 @@ number of members in a key value set.
 Regular expression evaluation can be subject to excessive resource consumption
 (including regular expression denial of service) if arbitrary patterns are
 accepted from untrusted input.  Implementations SHOULD enforce limits on
-evaluation time and SHOULD reject patterns that are not valid POSIX ERE
-expressions.  Specifications that expose regular expression selection paths to
+evaluation time and SHOULD reject patterns that are not valid I-Regexp
+expressions {{RFC9485}}.  Specifications that expose regular expression selection paths to
 untrusted clients SHOULD document these limits.
 
 ## Information Disclosure

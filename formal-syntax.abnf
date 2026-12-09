@@ -22,7 +22,7 @@ key-name = node-identifier
 
 key-predicate-expr = key-name *WSP "=" *WSP key-value
 
-key-value = quoted-string
+key-value = ypath-string
           / unquoted-value
           / wildcard
           / regex-value
@@ -33,7 +33,7 @@ key-value-set = "{" *WSP set-member
 
 set-separator = *WSP "," *WSP
 
-set-member = quoted-string / unquoted-value / regex-value
+set-member = ypath-string / unquoted-value / regex-value
 
 boolean-value = %s"true" / %s"false"
 
@@ -43,19 +43,23 @@ unquoted-value = boolean-value / numeric-value
 
 wildcard = "*"
 
-regex-value = "r" DQUOTE *regex-char DQUOTE
+ypath-string = DQUOTE *string-char DQUOTE
 
-regex-char = escaped-quote / escaped-backslash / unescaped-char
+string-char = escaped-quote / escaped-backslash / unicode-escape / unescaped-char
+
+regex-value = "r" ypath-string
 
 escaped-quote = "\" DQUOTE
 
 escaped-backslash = "\" "\"
 
-unescaped-char = %x00-21 / %x23-5B / %x5D-FF
-                 ; any character except DQUOTE (0x22) and
-                   backslash (0x5C)
+unicode-escape = %s"\u" 4HEXDIG / %s"\U" 8HEXDIG
 
-leaf-list-key-value = quoted-string / unquoted-value
+unescaped-char = %x00-21 / %x23-5B / %x5D-D7FF / %xE000-10FFFF
+                 ; any Unicode scalar value except DQUOTE (0x22)
+                 ; and backslash (0x5C)
+
+leaf-list-key-value = ypath-string / unquoted-value
 
 leaf-list-predicate = "[" *WSP "." *WSP "=" *WSP leaf-list-key-value
                       *WSP "]"
