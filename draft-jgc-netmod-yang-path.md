@@ -42,10 +42,14 @@ normative:
 
 informative:
 
+  RFC3688:
+  RFC6020:
   RFC6241:
+  RFC6991:
   RFC7951:
   RFC7952:
   RFC8040:
+  RFC8407:
   RFC9535:
   XPATH:
     target: https://www.w3.org/TR/1999/REC-xpath-19991116/
@@ -1139,6 +1143,38 @@ identifies a specific list entry.  If the path resolves to an existing node,
 the entry is present; if resolution fails, the entry is absent.  The mechanism
 by which resolution is performed is defined by the enclosing API or protocol.
 
+# YANG Module for the ypath Type {#yang-module}
+
+This section defines the YANG module `ietf-ypath-types`, which contains the
+`ypath` type.  A YANG module that defines a node whose value is a ypath uses
+this type in the same way that a node whose value is an XPath expression uses
+the `xpath1.0` type from {{RFC6991}}.  For example:
+
+~~~~ yang
+import ietf-ypath-types {
+  prefix ypt;
+}
+
+leaf path {
+  type ypt:ypath;
+  description
+    "An absolute instance path to the node of interest.  The
+     module name is always present on the first path segment.";
+}
+~~~~
+
+The module defines no data nodes, so no YANG tree diagram is provided, and it
+imports no other module.  It follows the guidelines in {{RFC8407}}.
+
+RFC Ed.: please replace XXXX in the module with the RFC number assigned to this
+document, replace the document name in the `reference` statements, and update the
+revision date and the file name to the date of publication.
+
+~~~~ yang
+{::include ietf-ypath-types@2026-12-09.yang}
+~~~~
+{: sourcecode-name="ietf-ypath-types@2026-12-09.yang" sourcecode-markers="true"}
+
 # Security Considerations {#security-considerations}
 
 This section discusses security considerations for implementations and
@@ -1190,6 +1226,19 @@ paths using different but valid module prefix forms receive consistent
 treatment.  Authorization systems SHOULD define a canonical comparison rule or
 SHOULD normalize paths before evaluation.
 
+## YANG Module {#security-yang-module}
+
+The YANG module specified in this document defines only a data type.  It defines
+no data nodes, RPCs, actions, or notifications, so it has no nodes that are
+writable, readable, or executable through NETCONF {{RFC6241}} or RESTCONF
+{{RFC8040}}.  The access control considerations that apply to YANG modules that
+define data nodes therefore do not apply to this module itself.
+
+A YANG module that uses the `ypath` type is responsible for identifying the
+sensitivity of the nodes that hold ypath values.  An instance path embeds key
+values and a path enumeration reveals model structure, so those nodes can carry
+sensitive information (see Information Disclosure and Privacy).
+
 ## Privacy
 
 Instance paths embed key values that may identify subscribers, endpoints, or
@@ -1199,10 +1248,36 @@ the referenced data.
 
 # IANA Considerations {#iana-considerations}
 
-This document has no IANA actions.  Ypath is a string syntax for identifying
-YANG schema and instance locations.  It does not define a URI scheme, XML
-namespace, YANG module, media type, or other protocol element requiring IANA
-registration.
+This document requests the registration of one URI and one YANG module.  The
+ypath format itself is a string syntax for identifying YANG schema and instance
+locations.  It does not define a URI scheme, media type, or other protocol
+element requiring IANA registration.
+
+## URI Registration
+
+IANA is requested to register the following URI in the "ns" subregistry of the
+"IETF XML Registry" {{RFC3688}}:
+
+~~~~
+URI: urn:ietf:params:xml:ns:yang:ietf-ypath-types
+Registrant Contact: The IESG.
+XML: N/A; the requested URI is an XML namespace.
+~~~~
+
+## YANG Module Name Registration
+
+IANA is requested to register the following YANG module in the "YANG Module
+Names" registry {{RFC6020}}:
+
+~~~~
+Name: ietf-ypath-types
+Maintained by IANA: N
+Namespace: urn:ietf:params:xml:ns:yang:ietf-ypath-types
+Prefix: ypt
+Reference: RFC XXXX
+~~~~
+
+RFC Ed.: please replace XXXX with the RFC number assigned to this document.
 
 --- back
 
