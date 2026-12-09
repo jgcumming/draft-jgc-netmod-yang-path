@@ -38,6 +38,7 @@ author:
 normative:
 
   RFC7950:
+  RFC9485:
 
 informative:
 
@@ -81,7 +82,8 @@ These path formats serve well for their initial use cases.  However, some have
 shortcomings for YANG module authors, tool implementers, and operators who need
 a single, generic, human-readable path format that can refer equally to schema
 locations, instance data, and filter expressions without the full expressiveness
-(and complexity) of XPath or JSONPath.
+(and complexity) of XPath or JSONPath and without the requirement for an external
+binding to identify XML or YANG prefix bindings.
 
 There is a need for a self-describing path format that can be used to describe
 schema data, instance data, and filtering in a consistent manner.  Deployed
@@ -138,7 +140,8 @@ that leaf's value.
 Whilst Ypath is not a query language and does not provide the expression evaluation,
 node set operations, or document traversal capabilities of XPath or JSONPath, there
 are use-cases that may require these functions in future.  Ypath is extensible
-and therefore can accomodate these function if required in the future.
+and this draft is written with the consideration that ypath can accomodate
+additional functions if required in the future.
 
 ## Relationship to Other Path Formats {#relationship-to-other-path-formats}
 
@@ -156,25 +159,13 @@ paths are:
 
 - module names are inherited along the path rather than repeated on every
 node (see {{module-qualified-names}}), although they MAY be provided is desired;
-- integer and boolean list key values MAY appear without quotes, and
-  `decimal64` list key values MUST NOT be quoted (see
-  {{lists-in-instance-data}}); and
+- list key values are quoted according to their lexical representation, as
+  described in {{lists-in-instance-data}}; and
 - selection paths MAY use the wildcard `*` in key values (see {{wildcards}});
 - selection paths MAY use regular expressions in key values (see
   {{regular-expressions}}); and
-- selection paths MAY use key value sets to match multiple explicit key values
-  (see {{key-value-sets}}).
-
-## Document Structure
-
-* {{conventions}} describes terms used in this document.
-* {{out-of-scope}} states what ypath does not cover.
-* {{format-definition}} defines the ypath format.
-* {{formal-syntax}} provides an ABNF grammar.
-* {{conformance}} defines conformance requirements.
-* {{examples}} gives worked examples.
-* {{security-considerations}} discusses security implications.
-* {{iana-considerations}} specifies IANA actions.
+- selection paths MAY use key value sets to match multiple key values or
+  patterns (see {{key-value-sets}}).
 
 # Conventions and Definitions {#conventions}
 
@@ -228,6 +219,74 @@ The ypath format applies to YANG schema information, YANG instance data,
 filter expressions and the selection of specific elements of instance data.
 Predicates in selection paths are limited to list key values;
 selection based on any other node value is out of scope (see {{out-of-scope}}).
+
+All quoting in a ypath uses the double quotation mark character (`"`), for
+example `[name="eth0"]`, including the `r"..."` form used for regular
+expressions (see {{regular-expressions}}).  The single quotation mark character
+has no syntactic role in a ypath.
+
+Within a double-quoted string, `\"` represents a double quote character and
+`\\` represents a backslash.  A Unicode code point MAY also be written as
+`\uXXXX` or `\UXXXXXXXX`, where each X is a hexadecimal digit.  A code point
+written as an escape MUST be a Unicode scalar value; the surrogate code points
+U+D800 through U+DFFF MUST NOT be written as escapes.  A parser MUST reject a
+path that contains an escape whose value is not a Unicode scalar value.  This
+includes the surrogate code points and any value greater than U+10FFFF.  Each
+escape denotes one code point: a pair of surrogate escapes is not combined into
+a single character.  These escapes apply to key
+values, set members, leaf-list values, and regular expression patterns.  Escapes
+are resolved when the path is parsed.
+
+## Path Types
+
+A ypath is used in three forms, which differ in what they identify and in which
+predicates they allow.  All three share the same syntax: a leading `/`, path
+segments separated by `/`, module-qualified names, and optional predicates, as
+defined in {{formal-syntax}}.  The form of a given ypath is determined by its
+context.
+
+### Schema Paths
+
+A schema path identifies a location in the YANG schema tree.  It does not
+identify any instance data.
+
+* Every schema node is addressable, including `choice` and `case` nodes, which
+  do not appear in instance data.
+* A list entry is named by listing each key name in its own square-bracket
+  pair, without a value, for example `prefix-set[name]`.  A key name MUST NOT be
+  used as a child path segment.
+* A keyless list and a leaf-list are named without a predicate.
+* Wildcards, regular expressions, and key value sets MUST NOT be used.
+
+### Instance Paths
+
+An instance path identifies a single node in a YANG instance data tree.
+
+* Choice and case nodes do not appear, because they are not instantiated in
+  instance data.
+* A list entry includes each key name and its value in square brackets, for
+  example `interface[name="eth0"]`.  Each key of a multi-key list appears in a
+  separate bracket pair.
+* A leaf-list entry is selected with a `.` predicate, for example
+  `dns/servers[.="192.0.2.1"]`.
+* A presence container appears in instance data only when it has been
+  instantiated.
+* Wildcards, regular expressions, and key value sets MUST NOT be used.
+
+### Selection Paths
+
+A selection path identifies a set of instance data nodes.  Selection paths are
+used in filter expressions and other selection operations.
+
+* A selection path uses the same syntax as an instance path, and like an
+  instance path omits choice and case nodes.  It additionally allows wildcards
+  (see {{wildcards}}), regular expressions (see {{regular-expressions}}), and
+  key value sets (see {{key-value-sets}}) in list key predicates.
+* A selection path that uses only literal key values identifies the same node
+  as the corresponding instance path.
+* Predicates apply only to list key values.  Selection based on the value of any
+  other node is out of scope (see {{out-of-scope}}).
+* Selection forms are not used in schema paths.
 
 ## Root of the YANG Path
 
@@ -367,7 +426,7 @@ case nodes created by the shorthand form (see Section 7.9.2 of {{RFC7950}}).
 
 For example, consider the following YANG model:
 
-```
+~~~~ yang
 module example {
   yang-version 1.1;
   namespace "urn:example:example";
@@ -392,26 +451,26 @@ module example {
     }
   }
 }
-```
+~~~~
 
 Instance paths:
 
-```
+~~~~ ypath
 /example:server/tcp/port
 /example:server/udp/port
-```
+~~~~
 
 Schema paths:
 
-```
+~~~~ ypath
 /example:server/protocol/tcp/tcp/port
 /example:server/protocol/udp/udp/port
-```
+~~~~
 
 The following `server` container is equivalent to the one above, with the `case`
 statements omitted using the shorthand form:
 
-```
+~~~~ yang
 container server {
   choice protocol {
     container tcp {
@@ -426,7 +485,7 @@ container server {
     }
   }
 }
-```
+~~~~
 
 Here `tcp` and `udp` are implicit case nodes, so the instance paths and schema
 paths are the same as those shown above.  In the schema paths, the first `tcp`
@@ -436,7 +495,7 @@ In YANG 1.1, a `choice` can be the single child of a shorthand case.  For
 example, the following `server` container adds a `stream` choice, with explicit
 `tcp` and `tls` cases, to the `protocol` choice:
 
-```
+~~~~ yang
 container server {
   choice protocol {
     choice stream {
@@ -462,23 +521,23 @@ container server {
     }
   }
 }
-```
+~~~~
 
 Instance paths:
 
-```
+~~~~ ypath
 /example:server/tcp/port
 /example:server/tls/port
 /example:server/udp/port
-```
+~~~~
 
 Schema paths:
 
-```
+~~~~ ypath
 /example:server/protocol/stream/stream/tcp/tcp/port
 /example:server/protocol/stream/stream/tls/tls/port
 /example:server/protocol/udp/udp/port
-```
+~~~~
 
 In the first two schema paths, `protocol` is the outer choice, the first `stream`
 is the implicit case node, the second `stream` is the inner choice, `tcp` and `tls`
@@ -531,10 +590,10 @@ List handling differs between schema paths and instance paths.
 A schema path to a list names the list node.  To address the list keys, each key
 name appears in its own bracket pair without a value.  For example:
 
-```
+~~~~ ypath
 /ietf-routing-policy:routing-policy/defined-sets/prefix-sets/prefix-set
 /ietf-routing-policy:routing-policy/defined-sets/prefix-sets/prefix-set[name]
-```
+~~~~
 
 For multi-key lists:
 
@@ -573,11 +632,18 @@ For multi-key lists, each key appears in a separate bracket pair:
 /module:node1/node2/list[key1="value1"][key2="value2"]
 ```
 
-Key values that are strings MUST be enclosed in double quotes.  Key values of
-integer or boolean type MAY appear without quotes, using the lexical representation
-defined in {{RFC7950}} Sections 9.2.1 and 9.5.1.  Key values of `decimal64` type
-MUST NOT be quoted, and use the lexical representation defined in {{RFC7950}}
-Section 9.3.1.  For example:
+Key values MUST use the lexical representation defined in {{RFC7950}} for the
+YANG type of the key.  A key value whose lexical representation is an integer,
+`decimal64`, or boolean (see {{RFC7950}} Sections 9.2.1, 9.3.1, and 9.5.1) MUST
+NOT be quoted.  All other key values, including strings, enumerations,
+identityrefs, and binary values, MUST be enclosed in double quotes.  Within the quotes, the escapes described in
+{{format-definition}} apply; for example, `[name="caf\u00E9"]` and
+`[name="cafe\u0301"]`.  For a key
+of union type, the quoting used selects the member type: an unquoted value is
+treated as an integer, `decimal64`, or boolean member type, and a quoted value
+is treated as a string or other member type (see {{RFC7950}} Section 9.12).  If a
+key is a union of integer and string, the unquoted value `1` selects the integer
+member and the quoted value `"1"` selects the string member.  For example:
 
 ```
 /ietf-interfaces:interfaces/interface[name="1/1/1"]/ietf-ip:ipv4/ietf-vrrp:vrrp/vrrp-instance[vrid=1]
@@ -596,7 +662,7 @@ A keyless list in schema may be referenced without providing a key in square bra
 
 Consider the `ietf-isis@2022-10-19.yang` model and the `adjacency-state` grouping:
 
-```
+~~~~ yang
 container adjacencies {
   config false;
   list adjacency {
@@ -613,7 +679,7 @@ container adjacencies {
       "List of operational adjacencies.";
   }
 }
-```
+~~~~
 
 In this model, `adjacency` is a keyless list.  Therefore, the ypath to the
 `neighbor-sys-type` is:
@@ -629,6 +695,11 @@ A keyless list in instance data is refered to the same way:
 ```
 
 The ability to reference a specific numeric item in a keyless list is not supported in ypath.
+
+**TODO: Consider an option to reference a list entry by its index, for both lists
+with keys and keyless lists.  For example, `/example:mylist[:4]` could identify
+element 4 in the list.  This would replace the statement above that numeric
+references in keyless lists are not supported.**
 
 ## Leaf Lists
 
@@ -648,9 +719,11 @@ An instance path to a specific leaf-list entry uses the same predicate form as
 An instance path that references the leaf-list node without selecting a
 particular entry names the leaf-list node without a predicate.
 
-A `leaf-list-predicate` accepts a literal value only (`quoted-string` or
-`unquoted-value`).  Wildcards, regular expressions, and key value sets MUST
-NOT be used in leaf-list predicates.
+A `leaf-list-predicate` accepts a literal value only (`ypath-string` or
+`unquoted-value`).  The value follows the quoting rules in
+{{lists-in-instance-data}}, applied to the leaf-list's YANG type.  Wildcards,
+regular expressions, and key value sets MUST NOT be used in leaf-list
+predicates.
 
 **TODO: This is a first approach to this issue.  It could be considered out-of-scope
 to identify specific leaf-list entries or this same approach could be used to allow for
@@ -700,10 +773,10 @@ schema paths.
 A wildcard MUST be written as `*` without quotes, for string-typed, numeric, and
 boolean keys alike:
 
-```
+~~~~ ypath
 /ietf-interfaces:interfaces[name=*]
 /example:items/item[index=*]
-```
+~~~~
 
 A double-quoted `"*"` is not a wildcard.  It is a string key value that contains
 an asterisk character, and it matches only list entries whose key value is that
@@ -718,11 +791,11 @@ options: a literal value, a wildcard, a regular expression (see
 {{regular-expressions}}), or a key value set (see {{key-value-sets}}).  Only one
 option MAY be chosen for each key.  For example:
 
-```
+~~~~ ypath
 /module:list[key1=*][key2=*]
 /module:list[key1="foo"][key2=*]
-/module:list[key1=r'^a.*'][key2={"x", "y"}]
-```
+/module:list[key1=r"a.*"][key2={"x", "y"}]
+~~~~
 
 ## Regular Expressions {#regular-expressions}
 
@@ -731,40 +804,68 @@ list entries.  Regular expressions apply only to list key predicates in selectio
 paths.  They MUST NOT be used in schema paths or in instance paths that identify
 a single known node.
 
-A regular expression key value uses the form `r'pattern'`, where `pattern` is
-the regular expression body enclosed in single quotes.  For example, to select
+A regular expression key value uses the form `r"pattern"`, where `pattern` is
+the regular expression body enclosed in double quotes.  For example, to select
 the `description` leaf on all interfaces whose name begins with `a` or `A`:
 
 ```
-/ietf-interfaces:interfaces/interface[name=r'^[aA].*']/description
+/ietf-interfaces:interfaces/interface[name=r"[aA].*"]/description
 ```
 
 The `r` prefix distinguishes a regular expression from a literal string value.
-The pattern is matched against the string representation of the list key value
-in the data encoding used by the implementation (for example, the JSON
-encoding defined in {{RFC7951}}).  For numeric and boolean key values, the pattern
-is instead matched against the canonical form of the value: Section 9.2.2 of
-{{RFC7950}} for integers, Section 9.3.2 for `decimal64`, and the lowercase `true`
-or `false` for booleans.
+The pattern is matched against the decoded Unicode character string of the list
+key value (not its wire encoding, such as JSON escape sequences in {{RFC7951}}).
+For numeric and boolean key values, the pattern is matched against the canonical
+form of the value: Section 9.2.2 of {{RFC7950}} for integers, Section 9.3.2 for
+`decimal64`, and the lowercase `true` or `false` for booleans.  As defined in
+{{RFC9485}}, matching is implicitly anchored to the entire key value; `^` and
+`$` are treated as literal characters, not anchors.
 
-Regular expression key values MUST use the `r'...'` form.  Double-quoted
-strings MUST NOT be used to encode regular expressions.
+Regular expression key values MUST use the `r"..."` form.  A double-quoted
+string without the `r` prefix is always a literal value and MUST NOT be
+interpreted as a regular expression.
 
 ### Regular Expression Dialect
 
-The regular expression dialect MUST be POSIX Extended Regular Expressions (ERE)
-as defined in Section 9.3.6 of IEEE Std 1003.1-2008.  Implementations MAY
-support additional regular expression dialects only if the enclosing
-specification or API documents the dialect in use.
+The regular expression dialect MUST be I-Regexp as defined in {{RFC9485}}.
+Both the pattern and the matched key value are sequences of Unicode scalar
+values (typically encoded as UTF-8 for interchange), and no Unicode
+normalization is performed.
+
+I-Regexp omits some features that authors might expect:
+
+* There are no multi-character escapes (`\d`, `\w`, `\s`) and no POSIX character
+  classes (`[[:digit:]]`).  Authors need to write explicit ranges or Unicode
+  properties instead, for example `[0-9]` or `\p{Nd}`.
+* `.` excludes CR and LF, so it is equivalent to `[^\n\r]`.  It matches a single
+  Unicode scalar value, not a byte and not a grapheme cluster.
+
+Because of the escaping rules in the Escaping section below, the backslashes in
+these patterns are doubled inside a ypath.  For example, `[^\n\r]` is written
+`r"[^\\n\\r]"`, and `\p{Nd}` is written `r"\\p{Nd}"`.
+
+For example, the letter e with acute accent (LATIN SMALL LETTER E WITH ACUTE,
+U+00E9) can appear in a key value as the rendered character, or with the escape
+`\u00E9`.  These are the same key value:
+
+* `/example:items/item[name="café"]` (rendered character)
+* `/example:items/item[name="caf\u00E9"]` (escape)
+
+The decomposed form, the letter e (U+0065) followed by COMBINING ACUTE ACCENT
+(U+0301), is written `[name="cafe\u0301"]`.  It is a different key value from
+the one above, and the draft does not normalize between the two.
+
+The pattern `r"caf."` matches the key value containing U+00E9, but not the key
+value containing `e` followed by U+0301, because `.` matches exactly one scalar
+value and the pattern must match the entire key value.  The pattern `r"caf.+"`
+matches both.
 
 ### Escaping
 
-Within the single-quoted pattern, a single quote character is escaped as `\'`
-and a backslash is escaped as `\\`.  All other characters are treated
-literally.
-
-**TODO: Consider UTF-8 characters and if they need a special mention or special
-handling**
+The escapes defined in {{format-definition}} apply to the pattern.  Escapes are
+resolved when the path is parsed, before the pattern is matched as I-Regexp.  A
+backslash that I-Regexp needs (for example, in `\.`) is therefore written `\\`
+in the path, as in `r"192\\.0\\.2\\..*"`.
 
 ### Multi-Key Lists
 
@@ -773,7 +874,7 @@ value sets, or other regular expressions in different key predicates of the same
 list entry.  For example:
 
 ```
-/module:routes/route[ip-prefix=r'^192\.0\.2\.'][route-type="unicast"]
+/module:routes/route[ip-prefix=r"192\\.0\\.2\\..*"][route-type="unicast"]
 ```
 
 ### Leaf Lists
@@ -785,38 +886,39 @@ example, `[.="value"]`).
 ## Key Value Sets {#key-value-sets}
 
 Selection paths MAY use a key value set to match a list entry when the key value
-equals any one of a given set of explicit values.  Key value sets apply only to
-list key predicates in selection paths.  They MUST NOT be used in schema paths or
-in instance paths that identify a single known node.
-
-A key value set MUST NOT be used in conjunction with a regular expression (see
-{{regular-expressions}}) for the same key.
+matches any member of a given set of values or patterns.  Key value sets apply
+only to list key predicates in selection paths.  They MUST NOT be used in schema
+paths or in instance paths that identify a single known node.
 
 A key value set uses curly braces enclosing a comma-separated list of key
-values.  For example, to select the `description` leaf on interfaces named
-`ethernet1` or `ethernet3`:
+values or patterns.  For example, to select the `description` leaf on interfaces
+named `ethernet1` or `ethernet3`:
 
 ```
 /ietf-interfaces:interfaces/interface[name={"ethernet1", "ethernet3"}]/description
 ```
 
-An implementation matches the list entry if the key value is equal to any
-member of the set.  Equality is determined as described in {{lists-in-instance-data}}.
+An implementation matches the list entry if the key value matches any member of
+the set.  Literal members are matched by equality as described in
+{{lists-in-instance-data}}, and regular expression members are matched as
+described in {{regular-expressions}}.
 
 ### Set Member Values
 
-Each member of a key value set is a literal key value.  Members MAY be
-expressed as a double-quoted string or, if the value contains only characters
-valid for an unquoted value, without quotes.  For example:
+Each member of a key value set is either a literal key value or a regular
+expression (see {{regular-expressions}}).  Literal members follow the quoting
+rules in {{lists-in-instance-data}}, including the rule for union-typed keys.
+Literal values and regular expressions MAY be mixed within the same set.  For
+example:
 
-```
+~~~~ ypath
 /ietf-interfaces:interfaces/interface[name={"ethernet1", "ethernet3"}]/description
+/ietf-interfaces:interfaces/interface[name={"Loopback0", r"eth.*"}]
 /module:items/item[id={1, 2, 3}]
 /module:items/item[name={"foo", "bar"}]
-```
+~~~~
 
-Wildcards, regular expressions, and nested key value sets MUST NOT appear as
-set members.
+Wildcards and nested key value sets MUST NOT appear as set members.
 
 ### Multi-Key Lists
 
@@ -839,7 +941,7 @@ Considering the instance path
 `/ietf-routing:routing/control-plane-protocols/ietf-ospf:ospf/address-family`
 with a value of `ipv4`, the corresponding JSON based on {{RFC7951}} is:
 
-```
+~~~~ json
 {
   "ietf-routing:routing": {
     "control-plane-protocols": {
@@ -849,20 +951,20 @@ with a value of `ipv4`, the corresponding JSON based on {{RFC7951}} is:
     }
   }
 }
-```
+~~~~
 
 
 
 # Formal Syntax {#formal-syntax}
 
 The grammar below uses ABNF as defined in {{RFC7950}}, Section 14.  The rules
-`identifier`, `node-identifier`, `quoted-string`, `WSP`, `SQUOTE`, and
+`identifier`, `node-identifier`, `WSP`, `DQUOTE`, and
 `DIGIT` are used as defined there.  Path segments and key names in
 predicates use `node-identifier`, as in the `instance-identifier` type in
 {{RFC7950}}, and MAY include a module prefix (for example,
 `/prefix:node` or `[prefix:key="value"]`).  An `unquoted-value` is an integer,
 `decimal64`, or boolean key value (see {{lists-in-instance-data}}); all other key values
-use `quoted-string`.
+use `ypath-string`.
 
 ~~~~ abnf
 {::include formal-syntax.abnf}
@@ -871,10 +973,8 @@ use `quoted-string`.
 A `selection-predicate` is syntactically identical to an `instance-predicate`.
 Filter-specific `key-value` forms (wildcards, regular expressions, and key
 value sets) are defined in {{wildcards}}, {{regular-expressions}}, and
-{{key-value-sets}}.  Literal key values remain valid in selection paths unless a
-rule in those sections forbids them (for example, combining a key value set
-with a regular expression for the same key in {{key-value-sets}}).  A `leaf-list-predicate` uses `leaf-list-key-value`, which
-permits only `quoted-string` or `unquoted-value`; filter extensions MUST NOT
+{{key-value-sets}}.  Literal key values remain valid in selection paths.  A `leaf-list-predicate` uses `leaf-list-key-value`, which
+permits only `ypath-string` or `unquoted-value`; filter extensions MUST NOT
 be used in leaf-list predicates.
 
 # Conformance {#conformance}
@@ -941,7 +1041,7 @@ subset of list entries.  For example, to retrieve the `description` leaf for
 all interfaces whose name starts with `a` or `A`:
 
 ```
-/ietf-interfaces:interfaces/interface[name=r'^[aA].*']/description
+/ietf-interfaces:interfaces/interface[name=r"[aA].*"]/description
 ```
 
 An implementation evaluates the regular expression against each candidate list
@@ -1015,8 +1115,8 @@ number of members in a key value set.
 Regular expression evaluation can be subject to excessive resource consumption
 (including regular expression denial of service) if arbitrary patterns are
 accepted from untrusted input.  Implementations SHOULD enforce limits on
-evaluation time and SHOULD reject patterns that are not valid POSIX ERE
-expressions.  Specifications that expose regular expression selection paths to
+evaluation time and SHOULD reject patterns that are not valid I-Regexp
+expressions {{RFC9485}}.  Specifications that expose regular expression selection paths to
 untrusted clients SHOULD document these limits.
 
 ## Information Disclosure

@@ -3,6 +3,88 @@ Change log
 
 Covers changes to the IETF draft only (draft-jgc-netmod-yang-path.md and formal-syntax.abnf). Newest entries first.
 
+2026-12-09 15:51 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md, formal-syntax.abnf
+- Quoting: a parser MUST reject an escape whose value is not a Unicode scalar value, including surrogate code points and any value greater than U+10FFFF. Each escape denotes one code point; a pair of surrogate escapes is not combined into one character.
+- Formal syntax (formal-syntax.abnf): unicode-escape now uses u4-scalar and u8-scalar, which exclude U+D800-U+DFFF and values above U+10FFFF. \u00E9, \uD7FF, \uE000, and \U0010FFFF match; \uD800 and \U00110000 do not.
+
+2026-12-09 14:48 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Regular Expression Dialect: added two bullets on what I-Regexp omits. There are no multi-character escapes (\d, \w, \s) and no POSIX character classes, so authors write explicit ranges or Unicode properties such as [0-9] or \p{Nd}. The dot excludes CR and LF (equivalent to [^\n\r]) and matches one Unicode scalar value, not a byte or a grapheme cluster. Added a note that the backslashes in these patterns are doubled inside a ypath, with examples.
+
+2026-12-09 14:43 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md, formal-syntax.abnf
+- Quoting: added \uXXXX and \UXXXXXXXX escapes for Unicode code points in double-quoted strings. The escapes apply to key values, set members, leaf-list values, and regular expression patterns. Surrogate code points (U+D800 through U+DFFF) MUST NOT be written as escapes. Escapes are resolved when the path is parsed, before I-Regexp matching.
+- Lists in Instance Data: noted that the escapes apply within quotes, with the examples [name="caf\u00E9"] and [name="cafe\u0301"].
+- Formal syntax (formal-syntax.abnf): new rules ypath-string, string-char, and unicode-escape. key-value, set-member, and leaf-list-key-value use ypath-string instead of quoted-string. regex-value is now "r" followed by ypath-string. The prose and Leaf Lists text refer to ypath-string.
+- Formal syntax (formal-syntax.abnf): the comment continuation line of unescaped-char was not prefixed with a semicolon; corrected.
+- Regular Expressions, Escaping: the pattern escapes are the ones defined in Format Definition. A backslash needed by I-Regexp is written \\ in the path.
+
+2026-12-09 14:41 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Regular Expressions, example: rewritten to show the rendered character, the \u00E9 escape, and the decomposed form (U+0065 followed by U+0301) with the UTF-8 bytes of U+00E9.
+
+2026-12-09 14:39 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Regular Expressions: added a non-normative example of a precomposed and decomposed key value, with r"caf." and r"caf.+".
+
+2026-12-09 14:35 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md, formal-syntax.abnf
+- Regular Expression Dialect: switched from POSIX ERE to I-Regexp (RFC 9485), added RFC9485 as a normative reference. Matching is against decoded Unicode scalar values with no normalization. Patterns are implicitly anchored, and ^ and $ are literal characters. Updated the regex examples to match, and Security Considerations now asks implementations to reject patterns that are not valid I-Regexp.
+- Formal syntax (formal-syntax.abnf): unescaped-char covers Unicode scalar values (%x00-D7FF and %xE000-10FFFF) instead of %x00-FF.
+
+2026-12-09 14:12 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md, formal-syntax.abnf
+- Key Value Sets: removed the rule that a key value set MUST NOT be used with a regular expression for the same key. A set now matches a list entry when the key value matches any member, and members may be literal values or regular expressions.
+- Set Member Values: literal values and regular expressions may be mixed within one set. Added the example /ietf-interfaces:interfaces/interface[name={"Loopback0", r"^eth.8"}]. Wildcards and nested key value sets remain forbidden as members.
+- Formal syntax (formal-syntax.abnf): set-member now also accepts regex-value.
+- Introduction bullet on key value sets and the Formal Syntax prose: removed the statement that combining a key value set with a regular expression is forbidden.
+
+2026-12-09 14:10 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Keyless lists: added a TODO to consider an option to reference a list entry by index, for both lists with keys and keyless lists (for example, /example:mylist[:4]). The TODO notes that this would replace the statement that numeric references in keyless lists are not supported.
+
+2026-12-09 14:06 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md, formal-syntax.abnf
+- Quoting: all quoting in a ypath uses the double quotation mark. Regular expressions changed from r'pattern' to r"pattern" throughout, including examples and prose. Escaping now uses \" for a double quote and \\ for a backslash. Added a statement at the start of Format Definition that the single quotation mark has no syntactic role.
+- Regular Expressions: a double-quoted string without the r prefix is always a literal value and is not interpreted as a regular expression.
+- Formal syntax (formal-syntax.abnf): regex-value, escaped-quote, and unescaped-char use DQUOTE instead of SQUOTE. The prose reference to SQUOTE is updated to match.
+- Regular Expressions, ip-prefix example: the pattern was written ^192\.0\.2\. , which breaks the stated rule that a backslash is escaped as \\. It is now r"^192\\.0\\.2\\.".
+
+2026-12-09 14:00 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Path Types, Schema Paths: removed the example sentence after the statement that choice and case nodes are addressable.
+
+2026-12-09 13:59 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Format Definition: added a Path Types subsection before Root of the YANG Path, with subsections for schema paths, instance paths, and selection paths. Each states what the path identifies and which predicates it allows, using rules already in the draft.
+
+2026-12-09 13:55 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Removed the Document Structure section and its list of section links.
+
+2026-12-09 13:53 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Leaf Lists: a leaf-list predicate value follows the quoting rules in Lists in Instance Data, applied to the leaf-list's YANG type.
+
+2026-12-09 13:43 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Introduction: the bullet on list key quoting refers to the lexical representation of key values, instead of naming integer, boolean, and decimal64 types.
+- Set Member Values: members follow the quoting rules in Lists in Instance Data. The rule that a member could be unquoted if its characters were valid for an unquoted value is removed.
+
+2026-12-09 13:40 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Lists in Instance Data: key values follow the lexical representation of their YANG type. Integer, decimal64, and boolean key values MUST NOT be quoted. All other key values (strings, enumerations, identityrefs, binary values) MUST be double-quoted.
+- Union keys: the quoting used selects the member type. An unquoted value is treated as an integer, decimal64, or boolean member, and a quoted value as a string or other member. For a union of integer and string, 1 selects the integer member and "1" selects the string member. The text cites RFC 7950 Section 9.12 for union handling; this reference has not been verified.
+
+2026-12-09 13:37 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Introduction and Lists in Instance Data: integer and boolean key values MAY appear without quotes was changed to integer, boolean, and decimal64 key values MUST NOT be quoted. This was superseded by the lexical representation rule logged at 13:40.
+
+2026-12-09 11:22 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md
+- Code fences: multi-line YANG, JSON, and ypath examples changed from plain ``` fences to typed ~~~~ fences, so the HTML output keeps their line breaks. Single-line path examples remain plain fences, because typed fences leave their long lines unwrapped in the text output. Three lines in the text output still exceed 72 columns (two path examples).
+
 2026-12-04 16:00 (UTC-5)
 - Files: draft-jgc-netmod-yang-path.md
 - Front matter: added Robert Wilton as a second author (Cisco Systems, rwilton@cisco.com). The address is taken from the From header of his 21 Oct 2026 reply in email-reviews/ypath-early-review-thread.md; the affiliation is inferred from that domain and should be confirmed.

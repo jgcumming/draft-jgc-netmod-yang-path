@@ -22,7 +22,7 @@ key-name = node-identifier
 
 key-predicate-expr = key-name *WSP "=" *WSP key-value
 
-key-value = quoted-string
+key-value = ypath-string
           / unquoted-value
           / wildcard
           / regex-value
@@ -33,7 +33,7 @@ key-value-set = "{" *WSP set-member
 
 set-separator = *WSP "," *WSP
 
-set-member = quoted-string / unquoted-value
+set-member = ypath-string / unquoted-value / regex-value
 
 boolean-value = %s"true" / %s"false"
 
@@ -43,19 +43,38 @@ unquoted-value = boolean-value / numeric-value
 
 wildcard = "*"
 
-regex-value = "r" SQUOTE *regex-char SQUOTE
+ypath-string = DQUOTE *string-char DQUOTE
 
-regex-char = escaped-quote / escaped-backslash / unescaped-char
+string-char = escaped-quote / escaped-backslash / unicode-escape / unescaped-char
 
-escaped-quote = "\" SQUOTE
+regex-value = "r" ypath-string
+
+escaped-quote = "\" DQUOTE
 
 escaped-backslash = "\" "\"
 
-unescaped-char = %x00-26 / %x28-5B / %x5D-FF
-                 ; any character except SQUOTE (0x27) and
-                   backslash (0x5C)
+unicode-escape = %s"\u" u4-scalar / %s"\U" u8-scalar
 
-leaf-list-key-value = quoted-string / unquoted-value
+u4-scalar = hex-not-d 3HEXDIG
+          / "D" %x30-37 2HEXDIG
+            ; U+0000-U+CFFF, U+D000-U+D7FF, and U+E000-U+FFFF.
+            ; Excludes the surrogates U+D800-U+DFFF.
+
+hex-not-d = DIGIT / "A" / "B" / "C" / "E" / "F"
+
+u8-scalar = 4"0" u4-scalar
+          / "000" hex-not-zero 4HEXDIG
+          / "0010" 4HEXDIG
+            ; U+00000000-U+0010FFFF, excluding surrogates.
+
+hex-not-zero = "1" / "2" / "3" / "4" / "5" / "6" / "7" / "8" / "9"
+             / "A" / "B" / "C" / "D" / "E" / "F"
+
+unescaped-char = %x00-21 / %x23-5B / %x5D-D7FF / %xE000-10FFFF
+                 ; any Unicode scalar value except DQUOTE (0x22)
+                 ; and backslash (0x5C)
+
+leaf-list-key-value = ypath-string / unquoted-value
 
 leaf-list-predicate = "[" *WSP "." *WSP "=" *WSP leaf-list-key-value
                       *WSP "]"
