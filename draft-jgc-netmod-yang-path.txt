@@ -4,8 +4,9 @@
 
 Network Modeling                                              J. Cumming
 Internet-Draft                                                     Nokia
-Intended status: Standards Track                         4 December 2026
-Expires: 7 June 2027
+Intended status: Standards Track                               R. Wilton
+Expires: 12 June 2027                                      Cisco Systems
+                                                         9 December 2026
 
 
                         YANG path format (ypath)
@@ -53,7 +54,7 @@ Status of This Memo
    time.  It is inappropriate to use Internet-Drafts as reference
    material or to cite them other than as "work in progress."
 
-   This Internet-Draft will expire on 7 June 2027.
+   This Internet-Draft will expire on 12 June 2027.
 
 Copyright Notice
 
@@ -134,7 +135,7 @@ Table of Contents
      A.2.  YANG Push Version 2
      A.3.  YANG Next
    Acknowledgments
-   Author's Address
+   Authors' Addresses
 
 1.  Introduction
 
@@ -1167,8 +1168,13 @@ Acknowledgments
    The author would like to thank the Kent Watsen and Robert Wilton for
    their early reviews.
 
-Author's Address
+Authors' Addresses
 
    James Cumming
    Nokia
    Email: james.cumming@nokia.com
+
+
+   Robert Wilton
+   Cisco Systems
+   Email: rwilton@cisco.com
