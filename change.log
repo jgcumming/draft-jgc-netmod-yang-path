@@ -1,7 +1,14 @@
 Change log
 ==========
 
-Covers changes to the IETF draft only (draft-jgc-netmod-yang-path.md and formal-syntax.abnf). Newest entries first.
+Covers changes to the IETF draft only (draft-jgc-netmod-yang-path.md, formal-syntax.abnf, and the YANG module ietf-ypath-types@2026-12-09.yang that the draft includes). Newest entries first.
+
+2026-12-09 17:05 (UTC-5)
+- Files: draft-jgc-netmod-yang-path.md, ietf-ypath-types@2026-12-09.yang (new)
+- Added the `ietf-ypath-types` YANG module (adapted from PR #9) in a new section "YANG Module for the ypath Type", updated for the latest draft changes: added Robert Wilton as a second author in `contact`, updated the revision date to `2026-12-09`, and updated the `ypath` typedef description to cover both absolute and relative paths (and require schema nodes using the type to specify whether relative paths are permitted and how the prefix is established).
+- Security Considerations: added subsection "YANG Module".
+- IANA Considerations: added URI registration (`urn:ietf:params:xml:ns:yang:ietf-ypath-types`) and YANG Module Name registration (`ietf-ypath-types`, prefix `ypt`).
+- Informative references: added RFC 3688, RFC 6020, RFC 6991, and RFC 8407.
 
 2026-12-09 16:53 (UTC-5)
 - Files: draft-jgc-netmod-yang-path.md
