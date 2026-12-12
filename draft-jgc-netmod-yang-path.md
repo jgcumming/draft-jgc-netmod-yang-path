@@ -37,6 +37,8 @@ author:
 
 normative:
 
+  RFC5234:
+  RFC7405:
   RFC7950:
   RFC9485:
 
@@ -1004,7 +1006,9 @@ with a value of `ipv4`, the corresponding JSON based on {{RFC7951}} is:
 
 The grammar below uses ABNF as defined in {{RFC7950}}, Section 14.  The rules
 `identifier`, `node-identifier`, `WSP`, `DQUOTE`, and
-`DIGIT` are used as defined there.  Path segments and key names in
+`DIGIT` are used as defined there.  `HEXDIG` is used as defined in
+{{RFC5234}}, Appendix B.1, and the case-sensitive strings written `%s"..."`
+are those of {{RFC7405}}.  Path segments and key names in
 predicates use `node-identifier`, as in the `instance-identifier` type in
 {{RFC7950}}, and MAY include a module prefix (for example,
 `/prefix:node` or `[prefix:key="value"]`).  An `unquoted-value` is an integer,
